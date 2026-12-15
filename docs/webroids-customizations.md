@@ -42,6 +42,16 @@ instead of once per project. Code that has no upstream equivalent is marked with
 | 6 | «Get from GitHub» button in the sync notice for publishing roles (`SyncNotice.tsx`, `/studio/api/sync` `{ follow: true }`) | Lets a publisher take a push in without the Git panel. Overlaps are listed by file, never merged | Hosted: push to `main`, wait for the notice, press the button | Not proposed yet |
 | 7 | GitHub push webhook (`/studio/webhook/github`, `cloudflare/gitWorkspaceRoutes.ts` `githubWebhookRoute`, `worker.ts` `githubPushRoute`, container `/studio/api/github-push`) | A push to the published branch is taken in at once, also while nobody has Studio open, so the next editor starts on the current code | `githubWebhook` suite; hosted: GitHub → Settings → Webhooks → Recent deliveries shows 202, and the Worker log shows «Studio followed GitHub» | Not proposed yet (issue first) |
 
+| 8 | Role permission `publish:review` (`shared/properties/projectRoles.ts` `publishAction`, `publishRoutes.ts`, `PublishControl.tsx`) | A client role sends its changes for review: Studio opens a pull request and Webroids decides what goes live. Roles with `publish` keep publishing directly | `publishRoles` and `publishReview` suites, renderer `publishControl`; hosted: as the content role, change a text, press «Zur Prüfung senden», a pull request appears | Not proposed yet (issue first) |
+
+### Setting up `publish:review` (#8)
+
+1. In `.stacki/roles.json`, give the client role `publish:review` instead of `publish`.
+2. The project's GitHub App needs **Pull requests: Read and write** besides Contents. GitHub asks the
+   installation owner to accept the new permission before it applies.
+3. Check: as that role, change a text and press «Zur Prüfung senden». A pull request opens on a
+   `stacki/review-…` branch; the live site does not change until it is merged.
+
 ### Setting up the webhook (#7)
 
 1. Make a secret and store it only in the Worker:
