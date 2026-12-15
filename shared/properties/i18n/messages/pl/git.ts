@@ -302,8 +302,9 @@ export const messages = {
   'git.studio.pullReviewChanged': 'Przegląd pobierania się zmienił. Pobierz ponownie, aby przejrzeć bieżące konflikty.',
   'git.studio.repositoryChanged': 'Repozytorium się zmieniło. Najpierw odzyskaj istniejącą przestrzeń roboczą Git.',
   'git.studio.selectFile': 'Wybierz co najmniej jeden zmieniony plik.',
-  'git.studio.sharedBranchChanged': 'Wspólna gałąź się zmieniła. Wczytaj Studio ponownie przed edycją.',
-  'git.studio.sharedBranchChangedSave': 'Wspólna gałąź zmieniła się, zanim udało się zapisać tę edycję. Wczytaj Studio ponownie.',
+  'git.studio.sharedBranchChanged': 'Strona w Studio została w międzyczasie zaktualizowana. Wczytaj Studio ponownie, zanim będziesz edytować dalej.',
+  'git.studio.sharedBranchChangedSave':
+    'Strona w Studio została zaktualizowana, zanim udało się zapisać tę zmianę. Wczytaj Studio ponownie i wprowadź zmianę jeszcze raz.',
   'git.studio.storageNeedsRecovery': 'Magazyn Git wymaga odzyskania. Pozostaw Studio bezczynne, aby jego kontener mógł się uruchomić ponownie.',
   'git.studio.tooManyCommits': 'Zbyt wiele nieopublikowanych commitów Git. Najpierw wypchnij zmiany.',
   'git.studio.tooManyWorkspaces': 'Zbyt wiele aktywnych przestrzeni roboczych Git.',

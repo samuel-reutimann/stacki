@@ -282,8 +282,9 @@ export const messages = {
   'git.studio.pullReviewChanged': 'La relecture de la récupération a changé. Récupérez de nouveau pour revoir ses conflits actuels.',
   'git.studio.repositoryChanged': 'Le dépôt a changé. Récupérez d’abord votre espace de travail Git existant.',
   'git.studio.selectFile': 'Sélectionnez au moins un fichier modifié.',
-  'git.studio.sharedBranchChanged': 'La branche partagée a changé. Rechargez Studio avant de modifier.',
-  'git.studio.sharedBranchChangedSave': 'La branche partagée a changé avant que cette modification puisse être enregistrée. Rechargez Studio.',
+  'git.studio.sharedBranchChanged': 'Le site a été mis à jour dans Studio entre-temps. Rechargez Studio avant de continuer.',
+  'git.studio.sharedBranchChangedSave':
+    'Le site a été mis à jour dans Studio avant que cette modification soit enregistrée. Rechargez Studio et refaites la modification.',
   'git.studio.storageNeedsRecovery': 'Le stockage Git doit être récupéré. Laissez Studio inactif pour que son conteneur puisse redémarrer.',
   'git.studio.tooManyCommits': 'Trop de commits Git non publiés. Envoyez d’abord vos modifications.',
   'git.studio.tooManyWorkspaces': 'Trop d’espaces de travail Git actifs.',

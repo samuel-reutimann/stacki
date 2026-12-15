@@ -43,6 +43,7 @@ instead of once per project. Code that has no upstream equivalent is marked with
 | 7 | GitHub push webhook (`/studio/webhook/github`, `cloudflare/gitWorkspaceRoutes.ts` `githubWebhookRoute`, `worker.ts` `githubPushRoute`, container `/studio/api/github-push`) | A push to the published branch is taken in at once, also while nobody has Studio open, so the next editor starts on the current code | `githubWebhook` suite; hosted: GitHub → Settings → Webhooks → Recent deliveries shows 202, and the Worker log shows «Studio followed GitHub» | Not proposed yet (issue first) |
 
 | 8 | Role permission `publish:review` (`shared/properties/projectRoles.ts` `publishAction`, `publishRoutes.ts`, `PublishControl.tsx`) | A client role sends its changes for review: Studio opens a pull request and Webroids decides what goes live. Roles with `publish` keep publishing directly | `publishRoles` and `publishReview` suites, renderer `publishControl`; hosted: as the content role, change a text, press «Zur Prüfung senden», a pull request appears | Not proposed yet (issue first) |
+| 9 | Plain wording when the site changed under an open editor (`git.studio.sharedBranchChanged`, `…Save`, 18 locales) | Clients saw «Der gemeinsame Branch hat sich geändert», Git language they do not know | `catalogParity` suite; hosted: edit while a push is followed, the message speaks of the site | Not proposed yet |
 
 ### Setting up `publish:review` (#8)
 

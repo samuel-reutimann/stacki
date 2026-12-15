@@ -309,8 +309,9 @@ export const messages = {
   'git.studio.pullReviewChanged': 'Проверка получения изменилась. Получите изменения снова, чтобы увидеть актуальные конфликты.',
   'git.studio.repositoryChanged': 'Репозиторий изменился. Сначала восстановите существующее рабочее пространство Git.',
   'git.studio.selectFile': 'Выберите хотя бы один изменённый файл.',
-  'git.studio.sharedBranchChanged': 'Общая ветка изменилась. Перезагрузите Studio перед правкой.',
-  'git.studio.sharedBranchChangedSave': 'Общая ветка изменилась до того, как удалось сохранить эту правку. Перезагрузите Studio.',
+  'git.studio.sharedBranchChanged': 'Тем временем сайт в Studio обновился. Перезагрузите Studio, прежде чем продолжить.',
+  'git.studio.sharedBranchChangedSave':
+    'Сайт в Studio обновился до того, как это изменение удалось сохранить. Перезагрузите Studio и внесите изменение ещё раз.',
   'git.studio.storageNeedsRecovery': 'Хранилище Git нужно восстановить. Оставьте Studio в простое, чтобы его контейнер перезапустился.',
   'git.studio.tooManyCommits': 'Слишком много неопубликованных коммитов Git. Сначала отправьте изменения.',
   'git.studio.tooManyWorkspaces': 'Слишком много активных рабочих пространств Git.',

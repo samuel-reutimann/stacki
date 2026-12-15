@@ -277,8 +277,9 @@ export const messages = {
   'git.studio.pullReviewChanged': 'Çekme incelemesi değişti. Geçerli çakışmalarını incelemek için yeniden çekin.',
   'git.studio.repositoryChanged': 'Depo değişti. Önce mevcut Git çalışma alanınızı kurtarın.',
   'git.studio.selectFile': 'En az bir değişen dosya seçin.',
-  'git.studio.sharedBranchChanged': 'Paylaşılan dal değişti. Düzenlemeden önce Studio’yu yeniden yükleyin.',
-  'git.studio.sharedBranchChangedSave': 'Bu düzenleme kaydedilemeden paylaşılan dal değişti. Studio’yu yeniden yükleyin.',
+  'git.studio.sharedBranchChanged': 'Bu sırada Studio’daki site güncellendi. Düzenlemeye devam etmeden önce Studio’yu yeniden yükleyin.',
+  'git.studio.sharedBranchChangedSave':
+    'Bu değişiklik kaydedilemeden önce Studio’daki site güncellendi. Studio’yu yeniden yükleyin ve değişikliği tekrar yapın.',
   'git.studio.storageNeedsRecovery': 'Git depolamasının kurtarılması gerekiyor. Kapsayıcısı yeniden başlayabilsin diye Studio’yu boşta bırakın.',
   'git.studio.tooManyCommits': 'Çok fazla yayımlanmamış Git commit’i var. Önce değişikliklerinizi gönderin.',
   'git.studio.tooManyWorkspaces': 'Çok fazla etkin Git çalışma alanı var.',

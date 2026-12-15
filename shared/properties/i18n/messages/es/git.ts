@@ -278,8 +278,9 @@ export const messages = {
   'git.studio.pullReviewChanged': 'La revisión de la descarga cambió. Vuelve a traer los cambios para revisar sus conflictos actuales.',
   'git.studio.repositoryChanged': 'El repositorio cambió. Recupera primero tu espacio de trabajo de Git existente.',
   'git.studio.selectFile': 'Selecciona al menos un archivo modificado.',
-  'git.studio.sharedBranchChanged': 'La rama compartida cambió. Recarga Studio antes de editar.',
-  'git.studio.sharedBranchChangedSave': 'La rama compartida cambió antes de poder guardar esta edición. Recarga Studio.',
+  'git.studio.sharedBranchChanged': 'El sitio en Studio se actualizó mientras tanto. Vuelve a cargar Studio antes de seguir editando.',
+  'git.studio.sharedBranchChangedSave':
+    'El sitio en Studio se actualizó antes de que se pudiera guardar este cambio. Vuelve a cargar Studio y haz el cambio de nuevo.',
   'git.studio.storageNeedsRecovery': 'El almacenamiento de Git necesita recuperarse. Deja Studio inactivo para que su contenedor pueda reiniciarse.',
   'git.studio.tooManyCommits': 'Hay demasiadas confirmaciones de Git sin publicar. Envía primero tus cambios.',
   'git.studio.tooManyWorkspaces': 'Hay demasiados espacios de trabajo de Git activos.',

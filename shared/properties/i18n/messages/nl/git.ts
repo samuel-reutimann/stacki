@@ -282,8 +282,9 @@ export const messages = {
   'git.studio.pullReviewChanged': 'De pullcontrole is gewijzigd. Pull opnieuw om de huidige conflicten te controleren.',
   'git.studio.repositoryChanged': 'De repository is gewijzigd. Herstel eerst je bestaande Git-werkruimte.',
   'git.studio.selectFile': 'Selecteer minstens één gewijzigd bestand.',
-  'git.studio.sharedBranchChanged': 'De gedeelde branch is gewijzigd. Laad Studio opnieuw voordat je bewerkt.',
-  'git.studio.sharedBranchChangedSave': 'De gedeelde branch is gewijzigd voordat deze bewerking kon worden opgeslagen. Laad Studio opnieuw.',
+  'git.studio.sharedBranchChanged': 'De site in Studio is intussen bijgewerkt. Laad Studio opnieuw voordat je verder bewerkt.',
+  'git.studio.sharedBranchChangedSave':
+    'De site in Studio is bijgewerkt voordat deze wijziging kon worden opgeslagen. Laad Studio opnieuw en breng de wijziging nogmaals aan.',
   'git.studio.storageNeedsRecovery': 'De Git-opslag moet worden hersteld. Laat Studio inactief zodat de container kan herstarten.',
   'git.studio.tooManyCommits': 'Te veel ongepubliceerde Git-commits. Push eerst je wijzigingen.',
   'git.studio.tooManyWorkspaces': 'Te veel actieve Git-werkruimtes.',
