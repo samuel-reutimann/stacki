@@ -198,8 +198,11 @@ export function parseAction(input: unknown): TreeAction {
   }
   throw new Error('Unknown operation');
 }
+// Webroids customization (docs/webroids-customizations.md): Studio reads a quoted attribute back as its raw source
+// text, so escaping `&` here escaped it again on every save (`Fish & Chips` → `&amp;` → `&amp;amp;`). Only the
+// delimiter needs escaping for the value to stay inside its quotes.
 function escapeAttribute(text: string): string {
-  return text.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
+  return text.replaceAll('"', '&quot;');
 }
 function escapeText(text: string): string {
   return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('{', '&#123;');
