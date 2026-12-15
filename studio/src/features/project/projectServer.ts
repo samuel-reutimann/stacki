@@ -1,4 +1,5 @@
 import { projectPageFolders } from '../pages/pageFolders';
+import { projectDisplayName } from './projectDisplayName';
 import { readWorkspaceId } from './projectIdentity';
 import { projectPageTitles } from './projectPageTitles';
 import { readProjectRenderingFrom } from './projectRendering';
@@ -191,8 +192,7 @@ export async function scanProject(root: string, analysis = new ComponentAnalysis
   const rendering = await readProjectRenderingFrom(root);
   return {
     workspaceId: await readWorkspaceId(root),
-    // i18n-ignore: the sample project's own name (project data, not interface text).
-    name: path.basename(root) === 'workspace' ? 'Example site' : path.basename(root),
+    name: await projectDisplayName(root),
     pages: files.filter((file) => /^src\/pages\/.+\.(astro|md|mdx)$/.test(file)),
     pageMetadata: await projectPageTitles(root, files, rendering),
     rendering,
