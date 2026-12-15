@@ -3,6 +3,6 @@
   "check": [
     "npm --prefix studio ci --no-audit --no-fund",
     "npm --prefix studio/test/fixtures/site ci --ignore-scripts --no-audit --no-fund",
-    "env -u ELECTRON_RUN_AS_NODE npm test"
+    "env -u ELECTRON_RUN_AS_NODE npm test -- --jobs=6 --electron-jobs=2"
   ]
 }
