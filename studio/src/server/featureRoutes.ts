@@ -1,3 +1,4 @@
+import { GITHUB_PUSH_PATH } from '../features/history/gitWorkspaceContract';
 import { pageRenameRoute } from '../features/pages/pageRenameServer';
 import { gitWorkspaceRoutes, studioGitWorkspace } from '../features/history/gitWorkspaceRoutes';
 import { followGitHub, gitHubAhead, type GitHubFollow } from '../features/history/gitWorkspaceActions';
@@ -202,7 +203,7 @@ async function syncProject(services: SyncServices, root: string, body: string) {
 /**
  * The Git workspace's answer to the sync poll. A poll only asks whether GitHub is ahead (`behind`): taking commits in
  * resets every open canvas, so it happens when someone asks for it (`follow`), before a publish or review, or on a
- * push GitHub reports (cloudflare/githubWebhook.ts).
+ * push GitHub reports (cloudflare/gitWorkspaceRoutes.ts githubWebhookRoute).
  */
 async function followProject(services: SyncServices, follow: boolean) {
   if (!follow) {
@@ -246,6 +247,12 @@ async function synchronizationRoute(
   }
   if (pathname === '/studio/api/sync' && request.method === 'POST') {
     respond(response, await syncProject(services, synchronization.root, await readBody()));
+    return true;
+  }
+  // Webroids customization: the Durable Object's word that GitHub's published branch moved (cloudflare/worker.ts).
+  // It only ever takes commits in that touch no unsaved change, so it needs no role: any caller may ask.
+  if (pathname === GITHUB_PUSH_PATH && request.method === 'POST') {
+    respond(response, await syncProject(services, synchronization.root, JSON.stringify({ follow: true })));
     return true;
   }
   return false;

@@ -19,7 +19,7 @@ instead of once per project. Code that has no upstream equivalent is marked with
 | 1 | Pull a repository with links; count changed lines on Git 2.39 (`gitWorkspaceMerge.ts`, `gitWorkspaceChanges.ts`) | Pull refused any repository holding a symbolic link («Publish requires regular files, not links»), and on Git 2.39 every status read failed with `rev-list … bad object` | `gitWorkspace` suite: «pull merges into local commits when the repository holds a link, and keeps the link»; on a hosted Studio, Pull from GitHub after a container restart | Cherry-picked from open PR [flowtricks/stacki#156](https://github.com/flowtricks/stacki/pull/156) |
 | 2 | Role code check resolves Astro from the site first (`codeRuntimeCompiler.ts`) | The hosted image installs Studio with `--omit=dev`; every change by a role without code permission failed with «Cannot find module 'astro/package.json'» | `roleCodeAstroResolution` suite; on a hosted Studio, change a picture as a restricted role | Proposed upstream, see below |
 | 3 | `&` in string props is not re-escaped (`source.ts`, `escapeAttribute`) | Studio reads attributes back raw, so `Fish & Chips` became `&amp;`, then `&amp;amp;` on every save | `source` suite: «a string prop with & survives saving what was read back, again and again» | Not proposed yet |
-| 4 | Hosted workspace named after `SITE_NAME` (`projectDisplayName.ts`) | Every hosted Studio showed «Example site» | `projectDisplayName` suite; `/studio/api/project` returns the site's name | Webroids only (relies on the Lumos `src/consts.ts` convention) |
+| 4 | Hosted workspace named after `SITE_NAME` (`projectServer.ts`, `projectDisplayName`) | Every hosted Studio showed «Example site» | `projectDisplayName` suite; `/studio/api/project` returns the site's name | Webroids only (relies on the Lumos `src/consts.ts` convention) |
 
 ### Not needed any more
 
@@ -36,4 +36,24 @@ instead of once per project. Code that has no upstream equivalent is marked with
 
 ## Features
 
-Listed here once they land on this branch, with the same columns.
+| # | What | Why | How to check | Upstream |
+| --- | --- | --- | --- | --- |
+| 5 | Follow GitHub before publishing or sending for review (`gitWorkspaceActions.ts` `followGitHub`, `publish.ts` `followBeforePublish`) | A code push to `main` made every later publish fail with «GitHub changed», and only an admin pull fixed it. Now Studio takes the new commits in first when they touch no file with unsaved changes. When they do, nothing is discarded: a direct publish becomes a review request (a pull request), so Webroids is told and merges by hand | `gitWorkspaceFollow` suite; hosted: push a code change to `main`, then change a text and publish without pulling | Not proposed yet (issue first) |
+| 6 | «Get from GitHub» button in the sync notice for publishing roles (`SyncNotice.tsx`, `/studio/api/sync` `{ follow: true }`) | Lets a publisher take a push in without the Git panel. Overlaps are listed by file, never merged | Hosted: push to `main`, wait for the notice, press the button | Not proposed yet |
+| 7 | GitHub push webhook (`/studio/webhook/github`, `cloudflare/gitWorkspaceRoutes.ts` `githubWebhookRoute`, `worker.ts` `githubPushRoute`, container `/studio/api/github-push`) | A push to the published branch is taken in at once, also while nobody has Studio open, so the next editor starts on the current code | `githubWebhook` suite; hosted: GitHub → Settings → Webhooks → Recent deliveries shows 202, and the Worker log shows «Studio followed GitHub» | Not proposed yet (issue first) |
+
+### Setting up the webhook (#7)
+
+1. Make a secret and store it only in the Worker:
+   `openssl rand -hex 32 | npx wrangler secret put GITHUB_WEBHOOK_SECRET` (in `studio/cloudflare`).
+   Without the secret the route answers 404.
+2. In the GitHub repository: Settings → Webhooks → Add webhook. Payload URL
+   `https://<studio host>/studio/webhook/github`, content type `application/json`, the same secret,
+   «Just the push event».
+3. If Cloudflare Access guards the Studio host, add a bypass application for the path
+   `/studio/webhook/github` only. The delivery carries no Access cookie; its HMAC signature is its proof.
+4. Check: the ping delivery answers 204. A push to another branch answers 202 «Ignored push» and wakes
+   nothing.
+
+Only one follow runs at a time. Pushes that arrive meanwhile make it run once more, never more. A
+sleeping container is woken so its stored copy is current for the next editor.
