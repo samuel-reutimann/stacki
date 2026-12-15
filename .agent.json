@@ -1,0 +1,4 @@
+{
+  "project": "stacki",
+  "check": ["env -u ELECTRON_RUN_AS_NODE npm test"]
+}
