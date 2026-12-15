@@ -6,7 +6,7 @@ import { test, type TestContext } from 'node:test';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { projectDisplayName, siteNameIn } from '../src/features/project/projectDisplayName';
+import { projectDisplayName, siteNameIn } from '../src/features/project/projectServer';
 
 async function workspace(context: TestContext, consts: string | undefined): Promise<string> {
   const parent = await mkdtemp(path.join(tmpdir(), 'studio-project-name-'));
