@@ -1,5 +1,6 @@
 // Goal: publishing actions disable independently, explain why, and recover after new edits.
-// Method: render the real split button with destination states and exercise its DOM controls.
+// Method: render the real split button with destination states and exercise its DOM controls, also as the single
+// Send for review button a role with only `publish:review` gets.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -71,7 +72,7 @@ function fixture(context, config = DEFAULT_PUBLISH_CONFIG) {
     await act(async () => root.unmount());
     dom.window.close();
   });
-  const show = (availability, projectPath = '/project') =>
+  const show = (availability, projectPath = '/project', action = undefined) =>
     act(async () =>
       root.render(
         React.createElement(PublishControl, {
@@ -80,6 +81,7 @@ function fixture(context, config = DEFAULT_PUBLISH_CONFIG) {
           availability,
           publish: (target) => published.push(target),
           settingsClosed: () => settingsClosed++,
+          ...(action === undefined ? {} : { action }),
         }),
       ),
     );
@@ -604,4 +606,17 @@ test('with no destinations the menu is what it always was', async (context) => {
   assert.equal(options().length, 3);
   assert.match(options()[1].textContent, /^Deploy to hostingChanges to deploy$/);
   assert.ok(document.querySelector('.stacki-publish-destination') === null);
+});
+
+test('A role that may only send for review gets one Send for review button and no publish menu', async (context) => {
+  const { show, published } = fixture(context);
+  await show({ github: 'pending', hosting: 'unconfigured' }, '/project', 'review');
+  assert.equal(main().textContent, 'Send for review');
+  assert.equal(arrow() ?? undefined, undefined, 'Targets and publish settings are the publisher’s');
+  // The button asks for the project's default target; the server sends a reviewer's publish to review whatever it is.
+  await act(async () => main().click());
+  assert.deepEqual(published, ['all']);
+  await show({ github: 'pending', hosting: 'unconfigured' }, '/project', 'publish');
+  assert.equal(main().textContent, 'Publish');
+  assert.notEqual(arrow() ?? undefined, undefined);
 });

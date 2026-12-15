@@ -107,8 +107,10 @@ the rules that remain for review.
   because config changes and deleted files can break unchanged callers.
 - Git hooks check staged files, commit messages, and pushes. Never skip them
   (`--no-verify`); the agent hooks refuse it, and CI runs the same static checks.
-- Pushes run the full clean-build and regression gate locally; it is the only
-  place the full suite blocks anything. CI runs the static checks and the
+- A push to a work branch runs the static checks and the suites the change
+  affects. The full clean-build and regression gate runs locally before the
+  merge (`agent check <pr>`) and on a push to `main`, `webroids/studio` or a
+  tag; these are the only places the full suite blocks anything. CI runs the static checks and the
   Windows risk set on every push, and the full suite nightly (`suite.yml`).
   `npm run release:ship` refuses to bump or tag code whose tree has no local
   gate marker (`npm run release:preflight` makes one).

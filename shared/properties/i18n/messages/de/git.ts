@@ -286,8 +286,9 @@ export const messages = {
   'git.studio.pullReviewChanged': 'Die Prüfung des Pulls hat sich geändert. Hole die Änderungen erneut, um die aktuellen Konflikte zu prüfen.',
   'git.studio.repositoryChanged': 'Das Repository hat sich geändert. Stelle zuerst deinen bestehenden Git-Arbeitsbereich wieder her.',
   'git.studio.selectFile': 'Wähle mindestens eine geänderte Datei aus.',
-  'git.studio.sharedBranchChanged': 'Der gemeinsame Branch hat sich geändert. Lade Studio neu, bevor du bearbeitest.',
-  'git.studio.sharedBranchChangedSave': 'Der gemeinsame Branch hat sich geändert, bevor diese Änderung gespeichert werden konnte. Lade Studio neu.',
+  'git.studio.sharedBranchChanged': 'Die Website in Studio wurde inzwischen aktualisiert. Lade Studio neu, bevor du weiterarbeitest.',
+  'git.studio.sharedBranchChangedSave':
+    'Die Website in Studio wurde aktualisiert, bevor diese Änderung gespeichert werden konnte. Lade Studio neu und nimm die Änderung noch einmal vor.',
   'git.studio.storageNeedsRecovery': 'Der Git-Speicher muss wiederhergestellt werden. Lass Studio im Leerlauf, damit sich sein Container neu starten kann.',
   'git.studio.tooManyCommits': 'Zu viele unveröffentlichte Git-Commits. Pushe zuerst deine Änderungen.',
   'git.studio.tooManyWorkspaces': 'Zu viele aktive Git-Arbeitsbereiche.',
@@ -304,6 +305,10 @@ export const messages = {
   'git.switch.leaveTitle': 'Auf {from} beiseitelegen und bei der Rückkehr wieder aufnehmen',
   'git.switch.title': 'Diese Änderungen können nicht mitkommen',
   'git.sync.conflict': 'GitHub und der Entwurf haben denselben Inhalt geändert. Wähle, welche Version für diese Dateien bleibt.',
+  'git.sync.behind': 'Auf GitHub gibt es eine neuere Version der Website.',
+  'git.sync.follow': 'Von GitHub holen',
+  'git.sync.followOverlap': 'Diese Dateien wurden auch auf GitHub geändert. Deine Änderungen bleiben erhalten; beim Veröffentlichen gehen sie zur Prüfung:',
+  'git.sync.followRefused': 'Die Änderungen auf GitHub lassen sich nicht automatisch übernehmen. Nutze «Pull» im Git-Bereich.',
   'git.sync.keepDraft': 'Entwurfsversionen behalten',
   'git.sync.useGitHub': 'GitHub-Versionen verwenden',
   'git.type.breaking': 'Breaking', // same

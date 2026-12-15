@@ -279,8 +279,9 @@ export const messages = {
   'git.studio.pullReviewChanged': 'A revisão da atualização mudou. Puxe de novo para revisar os conflitos atuais.',
   'git.studio.repositoryChanged': 'O repositório mudou. Recupere primeiro seu espaço de trabalho do Git existente.',
   'git.studio.selectFile': 'Selecione pelo menos um arquivo alterado.',
-  'git.studio.sharedBranchChanged': 'O branch compartilhado mudou. Recarregue o Studio antes de editar.',
-  'git.studio.sharedBranchChangedSave': 'O branch compartilhado mudou antes de esta edição ser salva. Recarregue o Studio.',
+  'git.studio.sharedBranchChanged': 'O site no Studio foi atualizado nesse meio-tempo. Recarregue o Studio antes de continuar editando.',
+  'git.studio.sharedBranchChangedSave':
+    'O site no Studio foi atualizado antes que esta alteração pudesse ser salva. Recarregue o Studio e faça a alteração novamente.',
   'git.studio.storageNeedsRecovery': 'O armazenamento do Git precisa ser recuperado. Deixe o Studio inativo para que o contêiner possa reiniciar.',
   'git.studio.tooManyCommits': 'Há commits do Git não publicados demais. Envie suas alterações primeiro.',
   'git.studio.tooManyWorkspaces': 'Há espaços de trabalho do Git ativos demais.',
@@ -297,6 +298,10 @@ export const messages = {
   'git.switch.leaveTitle': 'Guarde-os à parte em {from} e retome quando voltar',
   'git.switch.title': 'Estas alterações não podem ir com você',
   'git.sync.conflict': 'O GitHub e o rascunho alteraram o mesmo conteúdo. Escolha qual versão manter para estes arquivos.',
+  'git.sync.behind': 'Há uma versão mais recente do site no GitHub.',
+  'git.sync.follow': 'Trazer do GitHub',
+  'git.sync.followOverlap': 'Estes arquivos também mudaram no GitHub. Suas alterações são mantidas; ao publicar, elas vão para revisão:',
+  'git.sync.followRefused': 'As alterações do GitHub não podem ser incorporadas automaticamente. Use Pull no painel do Git.',
   'git.sync.keepDraft': 'Manter versões do rascunho',
   'git.sync.useGitHub': 'Usar versões do GitHub',
   'git.type.breaking': 'Incompatível', // review

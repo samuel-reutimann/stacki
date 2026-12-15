@@ -282,8 +282,9 @@ export const messages = {
   'git.studio.pullReviewChanged': 'La relecture de la récupération a changé. Récupérez de nouveau pour revoir ses conflits actuels.',
   'git.studio.repositoryChanged': 'Le dépôt a changé. Récupérez d’abord votre espace de travail Git existant.',
   'git.studio.selectFile': 'Sélectionnez au moins un fichier modifié.',
-  'git.studio.sharedBranchChanged': 'La branche partagée a changé. Rechargez Studio avant de modifier.',
-  'git.studio.sharedBranchChangedSave': 'La branche partagée a changé avant que cette modification puisse être enregistrée. Rechargez Studio.',
+  'git.studio.sharedBranchChanged': 'Le site a été mis à jour dans Studio entre-temps. Rechargez Studio avant de continuer.',
+  'git.studio.sharedBranchChangedSave':
+    'Le site a été mis à jour dans Studio avant que cette modification soit enregistrée. Rechargez Studio et refaites la modification.',
   'git.studio.storageNeedsRecovery': 'Le stockage Git doit être récupéré. Laissez Studio inactif pour que son conteneur puisse redémarrer.',
   'git.studio.tooManyCommits': 'Trop de commits Git non publiés. Envoyez d’abord vos modifications.',
   'git.studio.tooManyWorkspaces': 'Trop d’espaces de travail Git actifs.',
@@ -300,6 +301,10 @@ export const messages = {
   'git.switch.leaveTitle': 'Mettez-les de côté sur {from} et reprenez-les à votre retour',
   'git.switch.title': 'Ces modifications ne peuvent pas vous suivre',
   'git.sync.conflict': 'GitHub et le brouillon ont modifié le même contenu. Choisissez la version à conserver pour ces fichiers.',
+  'git.sync.behind': 'Une version plus récente du site est sur GitHub.',
+  'git.sync.follow': 'Récupérer depuis GitHub',
+  'git.sync.followOverlap': 'Ces fichiers ont aussi été modifiés sur GitHub. Vos modifications sont conservées ; la publication les envoie en relecture :',
+  'git.sync.followRefused': 'Les modifications de GitHub ne peuvent pas être intégrées automatiquement. Utilisez Pull dans le panneau Git.',
   'git.sync.keepDraft': 'Conserver les versions du brouillon',
   'git.sync.useGitHub': 'Utiliser les versions de GitHub',
   'git.type.breaking': 'Majeur', // review

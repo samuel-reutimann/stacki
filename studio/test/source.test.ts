@@ -35,8 +35,21 @@ test('content edit preserves the entire surrounding source', () => {
 test('attributes preserve frontmatter, whitespace, and other properties', () => {
   const edit = attributeEdit(source, headingId, 'class', 'a "quote" & more');
   const next = applyEdits(source, [edit]);
-  assert.ok(next.includes('class="a &quot;quote&quot; &amp; more"'));
+  assert.ok(next.includes('class="a &quot;quote&quot; & more"'));
   assert.equal(next.replace(edit.text, source.slice(edit.start, edit.end)), source);
+});
+test('a string prop with & survives saving what was read back, again and again', () => {
+  let page = `---\n---\n<Card heading="Fish & Chips" />\n`;
+  for (let round = 0; round < 3; round++) {
+    const card = flatten(nodesOf(page)).find((node) => node.name === 'Card');
+    assert.ok(card);
+    const heading = card.props?.['heading'];
+    assert.ok(heading?.type === 'string');
+    assert.equal(heading.value, 'Fish & Chips', `round ${round} reads the text as written`);
+    page = applyEdits(page, [attributeEdit(page, nodeId(card), 'heading', heading.value)]);
+  }
+  assert.equal(page, `---\n---\n<Card heading="Fish & Chips" />\n`);
+  assert.ok(!page.includes('&amp;'));
 });
 test('insert imports an existing component and remains parseable', () => {
   const edits = structuralEdits(source, {

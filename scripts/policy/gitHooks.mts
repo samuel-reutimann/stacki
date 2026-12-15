@@ -3,8 +3,10 @@
 //
 //   pre-commit   staged files: Prettier check, policy scan, ESLint
 //   commit-msg   the message: typed subject, length, a body (AGENTS.md §17)
-//   pre-push     the full CI gate: clean builds, static checks, every test;
-//                a release tag also runs the Linux preflight
+//   pre-push     a work branch: static checks and the suites it affects;
+//                a protected branch or a tag: the full CI gate (clean builds,
+//                static checks, every test), and a release tag also runs the
+//                Linux preflight
 //
 // The checks are the ones every agent harness runs (checks.mts); CI runs the
 // full gate. `git commit --no-verify` skips these, which is why the agent
