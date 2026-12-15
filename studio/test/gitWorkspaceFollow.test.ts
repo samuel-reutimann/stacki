@@ -87,6 +87,24 @@ test('a branch with its own commits takes GitHub in through the ordinary merge',
   assert.notEqual(gitWorkspaceBranch(manifest).head, remote, 'the local commit is kept, merged with GitHub');
 });
 
+// A Studio nobody opened the Git panel in has only its starting revision. Its first workspace must remember that
+// revision as the last one taken in, or the commits GitHub gained since then count as known and are never followed.
+test('a draft without a Git workspace takes in what GitHub gained since it started, docs and packages included', async (context) => {
+  const setup = await fixture(context);
+  await rm(path.join(setup.root, '.stacki/studio/state/git-workspace.json'));
+  await writeFile(path.join(setup.root, '.stacki/studio/state/github-base.json'), JSON.stringify({ sha: setup.head }));
+  await setup.push('STUDIO.md', '# Studio');
+  const remote = await setup.push('package.json', '{"private":true}');
+  assert.equal(await gitHubAhead(setup.workspace), remote, 'the first workspace knows it is behind');
+  assert.deepEqual(await setup.follow(), { kind: 'pulled', sha: remote });
+  assert.equal(await setup.page('STUDIO.md'), '# Studio');
+  assert.equal(await setup.page('package.json'), '{"private":true}');
+  assert.equal(await setup.page('src/pages/about.astro'), '<h1>Draft</h1>');
+  const manifest = await readGitWorkspace(setup.root);
+  assert.ok(manifest);
+  assert.equal(gitWorkspaceBranch(manifest).head, remote);
+});
+
 const entry = (sha: string): FollowEntry => ({ mode: '100644', sha: sha.repeat(40) });
 
 test('the plan lays only the draft own files over GitHub, deletions included', () => {

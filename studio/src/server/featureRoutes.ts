@@ -126,15 +126,13 @@ function featureServices(root: string, rooms: ReturnType<typeof createRooms>) {
 }
 
 /**
- * Following GitHub applies only to a project that already has a Git workspace: loading one would otherwise create it,
- * which is the Git panel's decision. Without one, RepositorySync keeps the draft level as before.
+ * Following GitHub creates the Git workspace when there is none yet. RepositorySync cannot stand in for it: it refuses
+ * any push that touches a file outside `src/` (a readme, package.json), and a client who never opens the Git panel
+ * could then not send a change for review until the container restarted.
  */
 function followFor(root: string, workspace: GitWorkspace, rooms: ReturnType<typeof createRooms>, connected: boolean): () => Promise<GitHubFollow> {
   return async () => {
     if (!connected) {
-      return { kind: 'current' };
-    }
-    if ((await readGitWorkspace(root)) === undefined) {
       return { kind: 'current' };
     }
     return followGitHub(root, workspace, rooms);
@@ -193,8 +191,10 @@ async function syncProject(services: SyncServices, root: string, body: string) {
     };
   }
   const input = body ? record(JSON.parse(body)) : {};
-  if (synchronization.repository !== undefined && (await readGitWorkspace(root)) !== undefined) {
-    return followProject(services, input['follow'] === true);
+  const follow = input['follow'] === true;
+  // A poll leaves a draft without a Git workspace to RepositorySync; being asked to follow creates one (followFor).
+  if (synchronization.repository !== undefined && (follow || (await readGitWorkspace(root)) !== undefined)) {
+    return followProject(services, follow);
   }
   const side = input['side'];
   return synchronization.sync(side === 'draft' || side === 'github' ? { side, sha: string(input['sha'], 64) } : undefined);

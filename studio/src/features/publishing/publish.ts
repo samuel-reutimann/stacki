@@ -205,12 +205,14 @@ export class Publisher {
     if (!this.github?.review) {
       throw new PublishFailure(described('publish.studio.error.noReview'));
     }
+    // A review never waits for anyone to pull: when GitHub changed the same files, the request is opened on the draft's
+    // own base and GitHub shows the reviewer what to reconcile. Nothing the person wrote is held back or discarded.
+    // Follow first: it creates the Git workspace that makes the older file sync (`refresh`) step aside. The other way
+    // round, that sync refuses a push outside `src/` and the review fails before anything was followed.
+    const followed = this.follow ? published(await this.follow().then(ok, publishFailure)) : undefined;
     if (this.refresh) {
       published(await this.refresh().then(ok, publishFailure));
     }
-    // A review never waits for anyone to pull: when GitHub changed the same files, the request is opened on the draft's
-    // own base and GitHub shows the reviewer what to reconcile. Nothing the person wrote is held back or discarded.
-    const followed = this.follow ? published(await this.follow().then(ok, publishFailure)) : undefined;
     const behind = followed?.kind === 'overlap' || followed?.kind === 'refused' ? 'allowed' : 'refused';
     const captured = await this.coordinator.run(async () => {
       await this.persistDraft?.();

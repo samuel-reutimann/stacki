@@ -64,6 +64,11 @@ export class RepositorySync {
         throw new Error('GitHub changed again. Review the new conflicts before resolving.');
       }
       await this.rooms.coordinator.run(async () => {
+        if (await readGitWorkspace(this.root)) {
+          // Webroids customization: following GitHub created the workspace while this check waited; it owns the baseline now.
+          this.state = { kind: 'idle' };
+          return;
+        }
         await this.rooms.persist();
         if ((await this.baseline()) !== base) {
           throw new Error('Published revision changed during sync. Try again.');
