@@ -44,6 +44,7 @@ instead of once per project. Code that has no upstream equivalent is marked with
 
 | 8 | Role permission `publish:review` (`shared/properties/projectRoles.ts` `publishAction`, `publishRoutes.ts`, `PublishControl.tsx`) | A client role sends its changes for review: Studio opens a pull request and Webroids decides what goes live. Roles with `publish` keep publishing directly | `publishRoles` and `publishReview` suites, renderer `publishControl`; hosted: as the content role, change a text, press «Zur Prüfung senden», a pull request appears | Issue [flowtricks/stacki#159](https://github.com/flowtricks/stacki/issues/159) |
 | 9 | Plain wording when the site changed under an open editor (`git.studio.sharedBranchChanged`, `…Save`, 18 locales) | Clients saw «Der gemeinsame Branch hat sich geändert», Git language they do not know | `catalogParity` suite; hosted: edit while a push is followed, the message speaks of the site | Not proposed yet |
+| 10 | A push to a work branch runs the static checks and the affected suites, not the full gate (`scripts/policy/pushChecks.mts`, `scripts/gate/affectedSuites.ts`) | The full gate takes 15 to 20 minutes and ran on every push and again before the merge | `pushChecks` and `affectedSuites` suites; `agent check <pr>` still runs the full gate before a merge | Webroids only (upstream has no full gate before a merge) |
 
 ### Setting up `publish:review` (#8)
 

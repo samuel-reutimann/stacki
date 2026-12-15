@@ -4,13 +4,23 @@
 // The ref cases feed lines in git's pre-push format, so a change to which field is read fails here.
 // The skip cases inject the evidence (a gate marker, a tag on green main) so no test reads git or
 // GitHub, and pin that one unproven ref, or nothing pushed, still runs the full gate.
+// The work-branch cases pin what may run less than the full gate: one commit, on no protected
+// branch and no tag, whose base and suites are known. Everything else falls back to the full gate.
 import assert from 'node:assert/strict';
 import { closeSync, mkdtempSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { POLICY_LIMITS } from '../../../scripts/policy/limits.mts';
-import { decidePushGate, NO_PUSH_EVIDENCE, parsePushedRefs, readPushedRefs, runPushChecks, type PushEvidence } from '../../../scripts/policy/pushChecks.mts';
+import {
+  decidePushGate,
+  NO_PUSH_EVIDENCE,
+  parseAffectedSuites,
+  parsePushedRefs,
+  readPushedRefs,
+  runPushChecks,
+  type PushEvidence,
+} from '../../../scripts/policy/pushChecks.mts';
 
 const OBJECT = 'a'.repeat(40);
 const OBJECT_ZERO = '0'.repeat(40);
@@ -181,6 +191,7 @@ test('reading refs returns everything up to the bound and nothing past it', () =
 const OTHER = 'b'.repeat(40);
 const markerFor = (proven: readonly string[]): PushEvidence => ({
   marker: (commit) => (proven.includes(commit) ? 'tree passed the full gate' : undefined),
+  workBase: () => undefined,
 });
 
 test('the full gate is skipped only when every pushed object is proven', () => {
@@ -194,7 +205,7 @@ test('the full gate is skipped only when every pushed object is proven', () => {
 });
 
 test('a tag without a marker runs the full gate, since check.yml no longer runs the full suite', () => {
-  const none: PushEvidence = { marker: () => undefined };
+  const none = NO_PUSH_EVIDENCE;
   assert.equal(decidePushGate(`refs/tags/v1.0.16 ${OTHER} refs/tags/v1.0.16 ${OBJECT_ZERO}\n`, none).kind, 'full');
   assert.equal(decidePushGate(`refs/tags/v1.0.17 ${OBJECT} refs/tags/v1.0.17 ${OBJECT_ZERO}\n`, markerFor([OBJECT])).kind, 'skip');
 });
@@ -219,4 +230,58 @@ test('a proven push runs the static checks and the static Linux preflight instea
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+const BASE = 'c'.repeat(40);
+const onWorkBranch: PushEvidence = { marker: () => undefined, workBase: () => BASE };
+const refLine = (remote: string, object: string): string => `HEAD ${object} ${remote} ${OBJECT_ZERO}\n`;
+
+test('only one commit on work branches may run the affected suites', () => {
+  const work = refLine('refs/heads/webroids/work', OBJECT);
+  assert.deepEqual(decidePushGate(work, onWorkBranch), { kind: 'affected', base: BASE, commit: OBJECT });
+  assert.equal(decidePushGate(work + refLine('refs/heads/other', OBJECT), onWorkBranch).kind, 'affected');
+  assert.equal(decidePushGate(work + refLine('refs/heads/other', OTHER), onWorkBranch).kind, 'full', 'two commits: only one is checked out');
+  assert.equal(decidePushGate(work, NO_PUSH_EVIDENCE).kind, 'full', 'no known base');
+  for (const guarded of ['refs/heads/main', 'refs/heads/webroids/studio', 'refs/tags/v1.0.16', 'refs/tags/docs']) {
+    assert.equal(decidePushGate(refLine(guarded, OBJECT), onWorkBranch).kind, 'full', guarded);
+    assert.equal(decidePushGate(work + refLine(guarded, OBJECT), onWorkBranch).kind, 'full', `${guarded} beside a work branch`);
+  }
+});
+
+test('the suite list is read strictly', () => {
+  const good = { kind: 'suites', desktop: ['test/shared/a.test.ts'], studio: ['studio/test/b.test.ts'] };
+  assert.deepEqual(parseAffectedSuites(JSON.stringify(good)), { desktop: good.desktop, studio: good.studio });
+  for (const bad of [{ kind: 'too-many', reason: 'x' }, { ...good, desktop: ['--jobs=1'] }, { ...good, studio: [1] }, { ...good, studio: undefined }, []]) {
+    assert.equal(parseAffectedSuites(JSON.stringify(bad)), undefined, JSON.stringify(bad));
+  }
+  assert.equal(parseAffectedSuites('not json'), undefined);
+});
+
+function workPush(options: { readonly selection: unknown; readonly studioStatus?: number }): { readonly status: number; readonly trace: string } {
+  const root = pushFixture({ compilerStatus: 0, gateStatus: 0 });
+  try {
+    const append = (text: string): string => `require('node:fs').appendFileSync(${JSON.stringify(path.join(root, 'trace'))}, ${text} + '\\n');`;
+    mkdirSync(path.join(root, 'scripts/policy'), { recursive: true });
+    mkdirSync(path.join(root, 'studio/node_modules/tsx/dist'), { recursive: true });
+    writeFileSync(path.join(root, 'scripts/policy/checkLocal.mts'), `import fs from 'node:fs';\nfs.appendFileSync('trace', 'static checks\\n');`);
+    writeFileSync(path.join(root, 'dist/scripts/gate/affectedSuites.js'), `console.log(${JSON.stringify(JSON.stringify(options.selection))});`);
+    writeFileSync(path.join(root, 'dist/scripts/gate/runTests.js'), append(`['suites', ...process.argv.slice(2)].join(' ')`));
+    writeFileSync(
+      path.join(root, 'studio/node_modules/tsx/dist/cli.mjs'),
+      `import fs from 'node:fs';\nfs.appendFileSync(${JSON.stringify(path.join(root, 'trace'))}, ['studio', ...process.argv.slice(2)].join(' ') + '\\n');\nprocess.exit(${options.studioStatus ?? 0});`,
+    );
+    const status = runPushChecks(root, refLine('refs/heads/webroids/work', OBJECT), onWorkBranch);
+    return { status, trace: readFileSync(path.join(root, 'trace'), 'utf8') };
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+test('a work branch runs the static checks and its suites; a failure or an unknown selection does not pass quietly', () => {
+  const selection = { kind: 'suites', desktop: ['test/shared/a.test.ts'], studio: ['studio/test/b.test.ts'] };
+  const expected = 'compile\nstatic checks\nsuites shared/a\nstudio --test --test-force-exit test/b.test.ts\n';
+  assert.deepEqual(workPush({ selection }), { status: 0, trace: expected });
+  assert.deepEqual(workPush({ selection, studioStatus: 1 }), { status: 1, trace: expected });
+  assert.deepEqual(workPush({ selection: { kind: 'suites', desktop: [], studio: [] } }), { status: 0, trace: 'compile\nstatic checks\n' });
+  assert.deepEqual(workPush({ selection: { kind: 'too-many', reason: 'x' } }), { status: 0, trace: 'compile\nsuites\n' }, 'the full gate: no suite names');
 });

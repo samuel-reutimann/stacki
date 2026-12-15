@@ -7,7 +7,9 @@ Stacki works with any size page or project: never cap user content (AGENTS.md ru
 ## Gates
 
 - Before you finish, run `npm run check:changed`. It is the same check the stop hook runs.
-- The full gate is `env -u ELECTRON_RUN_AS_NODE npm test`; the pre-push hook runs it, CI runs it
+- The full gate is `env -u ELECTRON_RUN_AS_NODE npm test`; it must pass before a merge
+  (`agent check <pr>`). The pre-push hook runs it for `main`, `webroids/studio` and tags; a work
+  branch runs the static checks and the suites it affects. CI runs the full gate
   nightly (`suite.yml`). CI on every pull request runs the static checks and the Windows risk set.
 - While iterating, `env -u ELECTRON_RUN_AS_NODE npm test -- <suite>` runs only the named suites:
   incremental builds, no clean, no whole-tree checks. It never replaces the full gate.

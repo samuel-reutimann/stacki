@@ -7,6 +7,11 @@
 // full gate here (gateMarker.ts). Since 1.4.25 check.yml is the release gate
 // (static checks and the Windows risk set), not the full suite, so a green
 // Check no longer proves a tag. The static checks still run.
+//
+// Webroids customization (docs/webroids-customizations.md #10): a push to a work branch runs the
+// static checks and the affected suites only (scripts/gate/affectedSuites.ts). The full gate then
+// runs once, before the merge (`agent check`), instead of on every push and again before the merge.
+// A protected branch or a tag still needs the full gate, and so does any push this file cannot judge.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,6 +19,11 @@ import tty from 'node:tty';
 import { POLICY_LIMITS } from './limits.mts';
 
 const PUSH_TIMEOUT_MS = 30 * 60 * 1_000;
+// Branches that code is merged into: nothing checks them after the push, so the push runs everything.
+const PROTECTED_REFS: readonly string[] = ['refs/heads/main', 'refs/heads/webroids/studio'];
+// What a work branch is compared with. A clone without it (no fetch yet) runs the full gate.
+const WORK_BASE_REF = 'refs/remotes/origin/webroids/studio';
+const STUDIO_SUITES_PER_BATCH = 20;
 // One line of git's "<local ref> <local object> <remote ref> <remote object>".
 // The match runs from the line's end because the local ref is the push's source
 // text, which can hold spaces (HEAD^{/a fix}:refs/tags/v1). Deleting a ref
@@ -69,9 +79,11 @@ export function readPushedRefs(descriptor: number): string | undefined {
 export interface PushEvidence {
   // The commit's tree passed the full gate on this machine with this gate (gateMarker.ts).
   readonly marker: (commit: string) => string | undefined;
+  // The commit a work branch grew from, when the checked-out tree is the pushed commit.
+  readonly workBase: (commit: string) => string | undefined;
 }
 
-export const NO_PUSH_EVIDENCE: PushEvidence = { marker: () => undefined };
+export const NO_PUSH_EVIDENCE: PushEvidence = { marker: () => undefined, workBase: () => undefined };
 
 export interface PushedRef {
   readonly localObject: string;
@@ -92,11 +104,15 @@ export function parsePushedRefs(pushedRefs: string): readonly PushedRef[] {
   return refs;
 }
 
-export type PushGateDecision = { readonly kind: 'full'; readonly reason: string } | { readonly kind: 'skip'; readonly reasons: readonly string[] };
+export type PushGateDecision =
+  | { readonly kind: 'full'; readonly reason: string }
+  | { readonly kind: 'affected'; readonly base: string; readonly commit: string }
+  | { readonly kind: 'skip'; readonly reasons: readonly string[] };
 
 /**
- * The full gate is skipped only when every pushed object is already proven: its tree has a valid
- * marker. One unproven object, or nothing to judge (a hand-run hook), runs the full gate as before.
+ * The full gate is skipped when every pushed object is already proven: its tree has a valid marker.
+ * One unproven commit on work branches runs the affected suites. Anything else unproven, or nothing
+ * to judge (a hand-run hook), runs the full gate.
  */
 export function decidePushGate(pushedRefs: string, evidence: PushEvidence): PushGateDecision {
   const refs = parsePushedRefs(pushedRefs);
@@ -104,18 +120,35 @@ export function decidePushGate(pushedRefs: string, evidence: PushEvidence): Push
     return { kind: 'full', reason: 'no pushed object to match against a passed gate' };
   }
   const reasons: string[] = [];
+  const unproven: PushedRef[] = [];
   for (const ref of refs) {
     const marker = evidence.marker(ref.localObject);
     if (marker !== undefined) {
       reasons.push(`${ref.remoteRef}: ${marker}`);
-      continue;
+    } else {
+      unproven.push(ref);
     }
-    return { kind: 'full', reason: `${ref.remoteRef} (${ref.localObject.slice(0, 12)}) has no passed gate for its tree` };
   }
-  return { kind: 'skip', reasons };
+  const [first] = unproven;
+  if (first === undefined) {
+    return { kind: 'skip', reasons };
+  }
+  // The checks read the checked-out tree, so they can judge one commit, not several.
+  if (unproven.every((ref) => isWorkBranch(ref.remoteRef) && ref.localObject === first.localObject)) {
+    const base = evidence.workBase(first.localObject);
+    if (base !== undefined) {
+      return { kind: 'affected', base, commit: first.localObject };
+    }
+  }
+  const full = unproven.find((ref) => !isWorkBranch(ref.remoteRef)) ?? first;
+  return { kind: 'full', reason: `${full.remoteRef} (${full.localObject.slice(0, 12)}) has no passed gate for its tree` };
 }
 
-/** The evidence a real push reads: the marker through the compiled gate. */
+function isWorkBranch(remoteRef: string): boolean {
+  return remoteRef.startsWith('refs/heads/') && !PROTECTED_REFS.includes(remoteRef);
+}
+
+/** The evidence a real push reads: the marker through the compiled gate, the base through git. */
 export function systemPushEvidence(root: string, environment: NodeJS.ProcessEnv): PushEvidence {
   return {
     marker: (commit) => {
@@ -129,7 +162,90 @@ export function systemPushEvidence(root: string, environment: NodeJS.ProcessEnv)
       });
       return result.status === 0 ? result.stdout.trim() : undefined;
     },
+    workBase: (commit) => {
+      if (gitLine(root, environment, ['rev-parse', '--verify', '--quiet', 'HEAD']) !== commit) {
+        return undefined;
+      }
+      return gitLine(root, environment, ['merge-base', commit, WORK_BASE_REF]);
+    },
   };
+}
+
+function gitLine(root: string, environment: NodeJS.ProcessEnv, argumentsList: readonly string[]): string | undefined {
+  const result = spawnSync('git', [...argumentsList], { cwd: root, env: environment, encoding: 'utf8', shell: false, timeout: 120_000, windowsHide: true });
+  const line = result.status === 0 ? result.stdout.trim() : '';
+  return line === '' ? undefined : line;
+}
+
+export interface AffectedSuites {
+  readonly desktop: readonly string[];
+  readonly studio: readonly string[];
+}
+
+/** Parses affectedSuites.js's output; anything but a list of suites is undefined, and runs the full gate. */
+export function parseAffectedSuites(text: string): AffectedSuites | undefined {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    return undefined;
+  }
+  const record = new Map<string, unknown>(Object.entries(parsed));
+  const desktop = testFiles(record.get('desktop'), /^test\/\S+\.test\.(?:js|ts)$/);
+  const studio = testFiles(record.get('studio'), /^studio\/test\/\S+\.test\.ts$/);
+  if (record.get('kind') !== 'suites' || desktop === undefined || studio === undefined) {
+    return undefined;
+  }
+  return { desktop, studio };
+}
+
+function testFiles(value: unknown, pattern: RegExp): readonly string[] | undefined {
+  if (!Array.isArray(value)) {
+    return undefined;
+  }
+  const files = value.filter((file: unknown): file is string => typeof file === 'string' && pattern.test(file));
+  return files.length === value.length ? files : undefined;
+}
+
+function readAffectedSuites(
+  root: string,
+  environment: NodeJS.ProcessEnv,
+  range: { readonly base: string; readonly commit: string },
+): AffectedSuites | undefined {
+  const program = path.join(root, 'dist/scripts/gate/affectedSuites.js');
+  const result = spawnSync(process.execPath, [program, range.base, range.commit], {
+    cwd: root,
+    env: environment,
+    encoding: 'utf8',
+    shell: false,
+    timeout: 120_000,
+    windowsHide: true,
+  });
+  return result.status === 0 ? parseAffectedSuites(result.stdout) : undefined;
+}
+
+/** The static checks over the whole tree, then the affected suites: Desktop's through the gate's runner, Studio's in batches. */
+function runAffectedChecks(root: string, environment: NodeJS.ProcessEnv, suites: AffectedSuites): number {
+  // Studio's suites read the sources the static checks assemble, so the static checks come first.
+  const desktop = suites.desktop.map((file) => file.replace(/^test\//, '').replace(/\.test\.(?:js|ts)$/, ''));
+  const status = runCommands(root, environment, [
+    [path.join(root, 'scripts/policy/checkLocal.mts')],
+    ...(desktop.length > 0 ? [[path.join(root, 'dist/scripts/gate/runTests.js'), ...desktop]] : []),
+  ]);
+  if (status !== 0) {
+    return status;
+  }
+  const studioRoot = path.join(root, 'studio');
+  const studio = suites.studio.map((file) => file.replace(/^studio\//, ''));
+  const batches: (readonly string[])[] = [];
+  for (let start = 0; start < studio.length; start += STUDIO_SUITES_PER_BATCH) {
+    const batch = studio.slice(start, start + STUDIO_SUITES_PER_BATCH);
+    batches.push([path.join(studioRoot, 'node_modules/tsx/dist/cli.mjs'), '--test', '--test-force-exit', ...batch]);
+  }
+  return runCommands(studioRoot, environment, batches);
 }
 
 function cleanEnvironment(): NodeJS.ProcessEnv {
@@ -186,8 +302,15 @@ export function runPushChecks(root: string, pushedRefs: string, evidence?: PushE
       ...(releaseTag ? [[path.join(root, 'dist/scripts/release/linuxPreflight.js'), '--static']] : []),
     ]);
   }
+  const suites = decision.kind === 'affected' ? readAffectedSuites(root, environment, decision) : undefined;
+  if (suites !== undefined) {
+    console.log(`pre-push: work branch, so static checks and ${suites.desktop.length} Desktop and ${suites.studio.length} Studio suites it affects.`);
+    console.log('pre-push: the full gate runs before the merge (`agent check <pr>`).');
+    return runAffectedChecks(root, environment, suites);
+  }
   // The preflight runs last because its probes use the dist/ the gate rebuilt.
-  console.log(`pre-push: running the full CI gate locally (${decision.reason}); this can take several minutes.`);
+  const reason = decision.kind === 'full' ? decision.reason : 'the change affects too many suites to pick from';
+  console.log(`pre-push: running the full CI gate locally (${reason}); this can take several minutes.`);
   return runCommands(root, environment, [
     [path.join(root, 'dist/scripts/gate/runTests.js')],
     ...(releaseTag ? [[path.join(root, 'dist/scripts/release/linuxPreflight.js')]] : []),
