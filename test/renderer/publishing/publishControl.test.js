@@ -620,3 +620,20 @@ test('A role that may only send for review gets one Send for review button and n
   assert.equal(main().textContent, 'Publish');
   assert.notEqual(arrow() ?? undefined, undefined);
 });
+
+test('the button is square on its end only where the menu half follows it', async (context) => {
+  // The DOM here computes no logical radii, so this asks which rules of the real stylesheet reach the button.
+  const { show } = fixture(context);
+  const squareRules = () => {
+    const sheet = document.createElement('style');
+    sheet.textContent = fs.readFileSync(repoPath('src/features/publishing/publishing.css'), 'utf8');
+    document.head.append(sheet);
+    const rules = [...sheet.sheet.cssRules].filter((rule) => /border-start-end-radius:\s*0/.test(rule.cssText) && main().matches(rule.selectorText));
+    sheet.remove();
+    return rules.length;
+  };
+  await show({ github: 'pending', hosting: 'unconfigured' }, '/project', 'review');
+  assert.equal(squareRules(), 0, 'Send for review stands alone, so both ends are round');
+  await show({ github: 'pending', hosting: 'unconfigured' }, '/project', 'publish');
+  assert.equal(squareRules(), 1, 'Publish meets the menu half with a straight edge');
+});
