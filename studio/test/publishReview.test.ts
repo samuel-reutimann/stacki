@@ -128,3 +128,49 @@ test('a publish asked for by a reviewer opens a review even where the project pu
     await rm(root, { recursive: true, force: true });
   }
 });
+
+// The older file sync refuses a push outside `src/` until a Git workspace exists, and following GitHub creates it.
+test('a review follows GitHub before the older file sync is asked, so a push outside src cannot block it', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'studio-review-order-'));
+  try {
+    for (const directory of ['src/pages', '.stacki', '.stacki/studio/state']) {
+      await mkdir(path.join(root, directory), { recursive: true });
+    }
+    await writeFile(path.join(root, 'src/pages/index.astro'), '<h1>Draft</h1>');
+    await writeFile(path.join(root, '.stacki/studio/state/github-base.json'), JSON.stringify({ sha: 'a'.repeat(40) }));
+    await writeFile(path.join(root, '.stacki/publish.json'), JSON.stringify({ ...DEFAULT_PUBLISH_CONFIG, githubWorkflow: { kind: 'pull-request' } }));
+    const forbidden = async (): Promise<never> => {
+      throw new Error('A review performed a publish side effect');
+    };
+    let followed = false;
+    const publisher = new Publisher(
+      root,
+      {
+        commit: forbidden,
+        incoming: forbidden,
+        acceptBase: forbidden,
+        async review(source, parent) {
+          return ok({ sha: 'b'.repeat(40), branch: reviewBranch(parent, source.tree), url: 'https://github.com/example/site/pull/3' });
+        },
+      },
+      undefined,
+      forbidden,
+      forbidden,
+      undefined,
+      async () => {
+        if (!followed) {
+          throw new Error('GitHub changed package.json. Restart from a fresh repository revision');
+        }
+      },
+      undefined,
+      undefined,
+      async () => {
+        followed = true;
+        return { kind: 'current' };
+      },
+    );
+    assert.equal((await publisher.publish('all')).kind, 'review-open');
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

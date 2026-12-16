@@ -292,6 +292,11 @@ async function route(request: Request, environment: Environment, context: Execut
   if (previewHost && url.pathname === '/__studio-entry') {
     return previewEntry(url, environment);
   }
+  // Webroids customization: the bare Studio host opens the editor. A signed-in person who typed only the host name was
+  // otherwise handed the container's site preview.
+  if (!previewHost && url.pathname === '/' && (request.method === 'GET' || request.method === 'HEAD')) {
+    return new Response(null, { status: 302, headers: { Location: environment.STUDIO_ORIGIN + '/studio', 'Cache-Control': 'no-store' } });
+  }
   // Before the session check: an app frame's own loads carry no cookie (appFileLinks.ts).
   const linked = previewHost ? undefined : await appFileLinkRoute(request, url, environment);
   if (linked) {

@@ -144,7 +144,9 @@ export class GitWorkspace {
         head: entry.name === branch ? head : entry.head,
         workspace: entry.name === branch ? 'legacy' : randomUUID(),
       })),
-      remote,
+      // Webroids customization: `remote` is what the workspace last took in, so the active branch starts at the draft's
+      // own baseline. Recording GitHub's current head here hid every commit made since, and publishing then refused.
+      remote: remote.map((entry) => (entry.name === branch ? { ...entry, head } : entry)),
       parked: [],
       draft: undefined,
       bundle: undefined,

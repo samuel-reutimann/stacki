@@ -121,3 +121,16 @@ test('without a secret the webhook route does not exist', async (context) => {
   assert.equal(response.headers.get('x-stub-preview'), null);
   await response.text();
 });
+
+test('the bare Studio host opens the editor, and the preview host is left alone', async (context) => {
+  const runtime = await startWorkerRuntime();
+  context.after(() => runtime.dispose());
+  const bare = await runtime.fetch(WORKER_TEST.studioOrigin + '/', { redirect: 'manual' });
+  assert.equal(bare.status, 302);
+  assert.equal(bare.headers.get('location'), WORKER_TEST.studioOrigin + '/studio');
+  assert.equal(bare.headers.get('x-stub-preview'), null);
+  await bare.text();
+  const preview = await runtime.fetch(WORKER_TEST.previewOrigin + '/', { redirect: 'manual' });
+  assert.notEqual(preview.status, 302);
+  await preview.text();
+});
