@@ -78,7 +78,7 @@ export const messages = {
   'assets.delete.title': 'Hapus {name}?',
   'assets.drop.limit': 'Letakkan maksimal {count} file sekaligus.',
   'assets.empty': 'Folder kosong. Letakkan file di sini atau gunakan tombol unggah.',
-  'assets.error.allowance': 'Batas aset tercapai: 200 file atau 100 MB. Hapus atau optimalkan aset sebelum mengunggah.',
+  'assets.error.allowance': 'Batas aset tercapai: 900 file atau 500 MB. Hapus atau optimalkan aset sebelum mengunggah.',
   'assets.error.changesNotRestored': 'Tidak dapat memulihkan perubahan aset',
   'assets.error.changesNotSaved': 'Tidak dapat menyimpan perubahan aset',
   'assets.error.folderHidden': 'Folder yang berisi file tersembunyi atau symbolic link tidak dapat dipindahkan',

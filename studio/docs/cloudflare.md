@@ -20,7 +20,7 @@ source distribution does not create resources or claim that an account is config
 - GitHub sync checks are sequential, at most once per minute per active editor, and skipped in hidden tabs.
 - Collaboration broadcasts and local previews update immediately. Durable snapshots batch over two seconds; unchanged snapshots are not uploaded again. Saved is acknowledged only after persistence succeeds.
 - Reconnection uses exponential backoff up to a minute; edit queues are bounded.
-- Uploads are limited to 20 MB each, 200 public asset files, and 100 MB total. Publishing reads existing repository assets separately: up to 100,000 files / 8 GiB for GitHub and 2 GiB of source for isolated hosting builds, with a ten-minute command timeout. These budgets do not raise the separate draft-upload limits.
+- Uploads are limited to 20 MB each. The site's pictures, committed ones included, may reach 900 files and 500 MB. Publishing reads existing repository assets separately: up to 100,000 files / 8 GiB for GitHub and 2 GiB of source for isolated hosting builds, with a ten-minute command timeout. These budgets do not raise the separate draft-upload limits.
 - Workers have 50 ms CPU limits; paid request logging/tracing stays disabled. Unauthenticated requests cannot start the Container. Public site assets stay separate from editor compute.
 
 These reduce accidental use; they are not a monthly spending cap. Active editors, abusive traffic, other account resources, storage operations, and subscription fees can still increase the bill. Check any other account resources and subscriptions separately.

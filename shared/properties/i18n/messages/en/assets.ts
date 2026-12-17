@@ -89,7 +89,7 @@ export const messages = {
   'assets.delete.title': 'Delete {name}?',
   'assets.drop.limit': 'Drop at most {count} files at once.',
   'assets.empty': 'Empty folder. Drop files here or use the upload button.',
-  'assets.error.allowance': 'Asset allowance reached: 200 files or 100 MB. Remove or optimize assets before uploading.',
+  'assets.error.allowance': 'Asset allowance reached: 900 files or 500 MB. Remove or optimize assets before uploading.',
   'assets.error.changesNotRestored': 'Could not restore asset changes',
   'assets.error.changesNotSaved': 'Could not persist asset changes',
   'assets.error.folderHidden': 'Folders containing hidden files or symbolic links cannot be moved',

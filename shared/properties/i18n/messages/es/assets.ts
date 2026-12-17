@@ -90,7 +90,7 @@ export const messages = {
   'assets.delete.title': '¿Eliminar {name}?',
   'assets.drop.limit': 'Suelta como máximo {count} archivos a la vez.',
   'assets.empty': 'Carpeta vacía. Suelta archivos aquí o usa el botón de subir.',
-  'assets.error.allowance': 'Se alcanzó el límite de recursos: 200 archivos o 100 MB. Elimina u optimiza recursos antes de subir más.',
+  'assets.error.allowance': 'Se alcanzó el límite de recursos: 900 archivos o 500 MB. Elimina u optimiza recursos antes de subir más.',
   'assets.error.changesNotRestored': 'No se pudieron restaurar los cambios de los recursos',
   'assets.error.changesNotSaved': 'No se pudieron guardar los cambios de los recursos',
   'assets.error.folderHidden': 'No se pueden mover carpetas que contienen archivos ocultos o enlaces simbólicos',

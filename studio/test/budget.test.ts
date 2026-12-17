@@ -108,8 +108,26 @@ test('asset totals reject uploads before durable storage grows past the allowanc
   try {
     await mkdir(join(root, 'public'));
     await writeFile(join(root, 'public/existing.bin'), '');
-    await truncate(join(root, 'public/existing.bin'), 100_000_000);
+    await truncate(join(root, 'public/existing.bin'), 500_000_000);
     await assert.rejects(saveAsset(root, 'public/new.png', new Uint8Array([1])), /Asset allowance reached/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('a site with many committed pictures still takes an upload', async () => {
+  const { mkdtemp, mkdir, writeFile, truncate, rm } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { ASSET_ALLOWANCE, saveAsset } = await import('../src/features/storage/assetStorage');
+  const root = await mkdtemp(join(tmpdir(), 'studio-assets-'));
+  try {
+    await mkdir(join(root, 'public'));
+    const pictures = Array.from({ length: ASSET_ALLOWANCE.files - 1 }, (_value, index) => join(root, `public/photo-${index}.png`));
+    await Promise.all(pictures.map((file) => writeFile(file, '')));
+    await truncate(join(root, 'public/photo-0.png'), 150_000_000);
+    await saveAsset(root, 'public/new.png', new Uint8Array([1]));
+    await assert.rejects(saveAsset(root, 'public/one-more.png', new Uint8Array([1])), /Asset allowance reached/);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

@@ -7,6 +7,11 @@ import path from 'node:path';
 import { preparePath, walk } from '../project/projectServer';
 import { filePath } from '../../shared/validation';
 
+// Webroids customization: upstream allows 200 files and 100 MB, and counts the site's own committed pictures too, so a
+// site with many project photos could not take a single upload. The file count stays below the 1000 objects the
+// Worker's draft listing reads at most (internalRoutes.ts `internalAssets`).
+export const ASSET_ALLOWANCE = { files: 900, bytes: 500_000_000 } as const;
+
 export async function saveAsset(root: string, file: string, bytes: Uint8Array) {
   filePath(file);
   if (bytes.length > 20_000_000) {
@@ -16,7 +21,7 @@ export async function saveAsset(root: string, file: string, bytes: Uint8Array) {
   // Every file still counts toward the allowance. `walk` lists only real files inside the
   // project (it skips links), so a name `safePath` refuses is sized directly, not fatal.
   const sizes = await Promise.all(inventory.filter((item) => item !== file).map(async (item) => (await stat(path.join(root, item))).size));
-  if (inventory.length >= 200 || sizes.reduce((total, size) => total + size, bytes.length) > 100_000_000) {
+  if (inventory.length >= ASSET_ALLOWANCE.files || sizes.reduce((total, size) => total + size, bytes.length) > ASSET_ALLOWANCE.bytes) {
     throw new ReferencedError('assets.error.allowance');
   }
   await storeUpload(root, file, bytes);

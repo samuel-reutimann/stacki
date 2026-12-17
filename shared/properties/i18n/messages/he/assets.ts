@@ -77,7 +77,7 @@ export const messages = {
   'assets.delete.title': 'למחוק את {name}?',
   'assets.drop.limit': 'אפשר לשחרר לכל היותר {count} קבצים בבת אחת.',
   'assets.empty': 'התיקייה ריקה. אפשר לשחרר קבצים כאן או להשתמש בכפתור ההעלאה.',
-  'assets.error.allowance': 'הגעתם למכסת הנכסים: 200 קבצים או 100 MB. יש להסיר נכסים או לבצע להם אופטימיזציה לפני ההעלאה.',
+  'assets.error.allowance': 'הגעתם למכסת הנכסים: 900 קבצים או 500 MB. יש להסיר נכסים או לבצע להם אופטימיזציה לפני ההעלאה.',
   'assets.error.changesNotRestored': 'לא ניתן לשחזר את שינויי הנכסים',
   'assets.error.changesNotSaved': 'לא ניתן לשמור את שינויי הנכסים',
   'assets.error.folderHidden': 'אי אפשר להעביר תיקיות שמכילות קבצים מוסתרים או קישורים סימבוליים',

@@ -90,7 +90,7 @@ export const messages = {
   'assets.delete.title': 'Supprimer {name} ?',
   'assets.drop.limit': 'Déposez {count} fichiers au maximum à la fois.',
   'assets.empty': 'Dossier vide. Déposez des fichiers ici ou utilisez le bouton d’import.',
-  'assets.error.allowance': 'Limite de ressources atteinte : 200 fichiers ou 100 Mo. Supprimez ou optimisez des ressources avant d’en téléverser.',
+  'assets.error.allowance': 'Limite de ressources atteinte : 900 fichiers ou 500 Mo. Supprimez ou optimisez des ressources avant d’en téléverser.',
   'assets.error.changesNotRestored': 'Impossible de restaurer les modifications des ressources',
   'assets.error.changesNotSaved': 'Impossible d’enregistrer les modifications des ressources',
   'assets.error.folderHidden': 'Les dossiers contenant des fichiers cachés ou des liens symboliques ne peuvent pas être déplacés',
