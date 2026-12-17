@@ -2,7 +2,7 @@ import { assert } from '../../../vendor/stacki/shared/core/assert';
 import { record, string } from '../../shared/validation';
 
 /**
- * Webroids customization: the container route that takes in what GitHub's published branch gained. The Worker's
+ * The container route that takes in what GitHub's published branch gained. The Worker's
  * Durable Object calls it when GitHub reports a push; it holds no lease, because no editor's copy sent it.
  */
 export const GITHUB_PUSH_PATH = '/studio/api/github-push';
@@ -118,7 +118,7 @@ function parseGitWorkspaceList<T extends { readonly name: string }>(input: unkno
   return entries;
 }
 
-// Webroids customization: GitHub's push webhook (cloudflare/gitWorkspaceRoutes.ts githubWebhookRoute). Kept here, free of
+// GitHub's push webhook (cloudflare/gitWorkspaceRoutes.ts githubWebhookRoute). Kept here, free of
 // Worker types, so Node tests check the signature and the push rule directly.
 export const GITHUB_WEBHOOK_PATH = '/studio/webhook/github';
 /** The path the Worker asks the Durable Object to follow GitHub on; outside requests to it never reach the object. */

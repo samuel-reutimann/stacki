@@ -97,6 +97,7 @@ test('a publish asked for by a reviewer opens a review even where the project pu
           async review(source, parent, options) {
             assert.equal(parent, 'a'.repeat(40));
             assert.equal(options.behind, 'refused', 'Without a follow, a review must start from GitHub’s head');
+            assert.ok(source.files.some((file) => file.path === 'src/pages/index.astro'));
             submitted++;
             return ok({ sha: 'b'.repeat(40), branch: reviewBranch(parent, source.tree), url: 'https://github.com/example/site/pull/2' });
           },

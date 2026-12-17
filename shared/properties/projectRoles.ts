@@ -222,7 +222,6 @@ export interface RoleView {
   readonly editorOff: ReadonlySet<EditorPart>;
 }
 
-/** Whether `role` may use `feature`. Admin is always allowed everything. */
 /** What publishing does for a role: `review` opens a pull request the repository's maintainers merge. */
 export type PublishAction = 'publish' | 'review';
 
@@ -237,6 +236,7 @@ export function publishAction(role: RoleView): PublishAction {
   return can(role, 'publish:review') ? 'review' : 'publish';
 }
 
+/** Whether `role` may use `feature`. Admin is always allowed everything. */
 export function can(role: RoleView, feature: AccessFeature): boolean {
   assert(role.id.length > 0, 'A role view has an id');
   assert(role.isAdmin === (role.id === ADMIN_ROLE_ID), 'Only the admin role is admin');

@@ -157,7 +157,7 @@ async function pruneCloudGitBundles(environment: Environment, digest: string): P
   return { ok: true };
 }
 
-// Webroids customization: a push to the published branch makes the container take it in at once, so a
+// A push to the published branch makes the container take it in at once, so a
 // developer's push never leaves the people editing on an old copy until they publish. GitHub signs each
 // delivery with the hook's secret (X-Hub-Signature-256, HMAC-SHA256 over the raw body); the secret lives
 // only in `wrangler secret put GITHUB_WEBHOOK_SECRET`. Without it the route does not exist.

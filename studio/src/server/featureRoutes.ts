@@ -90,6 +90,10 @@ export function featureRoutes(root: string, rooms: ReturnType<typeof createRooms
     if (await synchronizationRoute(request, response, pathname, readBody, { publisher, synchronization, workspace, follow })) {
       return true;
     }
+    if (pathname === GITHUB_PUSH_PATH && request.method === 'POST') {
+      respond(response, await followPush(publisher, follow));
+      return true;
+    }
     if (await publishRoute(publisher, request, response, pathname)) {
       return true;
     }
@@ -126,9 +130,21 @@ function featureServices(root: string, rooms: ReturnType<typeof createRooms>) {
 }
 
 /**
- * Following GitHub creates the Git workspace when there is none yet. RepositorySync cannot stand in for it: it refuses
- * any push that touches a file outside `src/` (a readme, package.json), and a client who never opens the Git panel
- * could then not send a change for review until the container restarted.
+ * The Durable Object's word that GitHub's published branch moved (cloudflare/worker.ts): the same follow as before a
+ * publish. It only ever takes commits in that touch no unsaved change, so it needs no role. A running publish follows
+ * GitHub itself, so a push during one is left to it.
+ */
+async function followPush(publisher: Publisher, follow: () => Promise<GitHubFollow>): Promise<GitHubFollow | { readonly kind: 'publishing' }> {
+  if (publisher.state.kind === 'building') {
+    return { kind: 'publishing' };
+  }
+  return follow();
+}
+
+/**
+ * Webroids customization: following GitHub creates the Git workspace when there is none yet. RepositorySync cannot
+ * stand in for it: it refuses any push that touches a file outside `src/` (a readme, package.json), and a client who
+ * never opens the Git panel could then not send a change for review until the container restarted.
  */
 function followFor(root: string, workspace: GitWorkspace, rooms: ReturnType<typeof createRooms>, connected: boolean): () => Promise<GitHubFollow> {
   return async () => {
@@ -202,8 +218,8 @@ async function syncProject(services: SyncServices, root: string, body: string) {
 
 /**
  * The Git workspace's answer to the sync poll. A poll only asks whether GitHub is ahead (`behind`): taking commits in
- * resets every open canvas, so it happens when someone asks for it (`follow`), before a publish or review, or on a
- * push GitHub reports (cloudflare/gitWorkspaceRoutes.ts githubWebhookRoute).
+ * resets every open canvas, so it happens only when someone asks for it (`follow`), before a publish or review, or on
+ * a push GitHub reports (followPush).
  */
 async function followProject(services: SyncServices, follow: boolean) {
   if (!follow) {
@@ -247,12 +263,6 @@ async function synchronizationRoute(
   }
   if (pathname === '/studio/api/sync' && request.method === 'POST') {
     respond(response, await syncProject(services, synchronization.root, await readBody()));
-    return true;
-  }
-  // Webroids customization: the Durable Object's word that GitHub's published branch moved (cloudflare/worker.ts).
-  // It only ever takes commits in that touch no unsaved change, so it needs no role: any caller may ask.
-  if (pathname === GITHUB_PUSH_PATH && request.method === 'POST') {
-    respond(response, await syncProject(services, synchronization.root, JSON.stringify({ follow: true })));
     return true;
   }
   return false;

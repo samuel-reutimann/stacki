@@ -5,7 +5,8 @@ client Studio that Webroids hosts is built from this branch, so a fix lands once
 instead of once per project. Code that has no upstream equivalent is marked with the comment
 «Webroids customization».
 
-- **Base:** upstream release 1.4.32 (`5f73aea79`).
+- **Base:** upstream release 1.4.33 (`1b0edd7ff`), merged 2026-12-17. Upstream now carries #1, #2, #5, #6, #7 and #8;
+  what is left to keep is #3, #4, #9, #10, #11, #12 and #13.
 - **Updating:** merge the next upstream release into `webroids/studio`, run the full gate
   (`env -u ELECTRON_RUN_AS_NODE npm test`), then drop every entry below whose upstream status turned
   «merged» (its commit then conflicts or becomes empty).
@@ -16,15 +17,26 @@ instead of once per project. Code that has no upstream equivalent is marked with
 
 | # | What | Why | How to check | Upstream |
 | --- | --- | --- | --- | --- |
-| 1 | Pull a repository with links; count changed lines on Git 2.39 (`gitWorkspaceMerge.ts`, `gitWorkspaceChanges.ts`) | Pull refused any repository holding a symbolic link («Publish requires regular files, not links»), and on Git 2.39 every status read failed with `rev-list … bad object` | `gitWorkspace` suite: «pull merges into local commits when the repository holds a link, and keeps the link»; on a hosted Studio, Pull from GitHub after a container restart | Cherry-picked from open PR [flowtricks/stacki#156](https://github.com/flowtricks/stacki/pull/156) |
-| 2 | Role code check resolves Astro from the site first (`codeRuntimeCompiler.ts`) | The hosted image installs Studio with `--omit=dev`; every change by a role without code permission failed with «Cannot find module 'astro/package.json'» | `roleCodeAstroResolution` suite; on a hosted Studio, change a picture as a restricted role | PR [flowtricks/stacki#161](https://github.com/flowtricks/stacki/pull/161) |
 | 3 | `&` in string props is not re-escaped (`source.ts`, `escapeAttribute`) | Studio reads attributes back raw, so `Fish & Chips` became `&amp;`, then `&amp;amp;` on every save | `source` suite: «a string prop with & survives saving what was read back, again and again» | Not proposed yet |
 | 4 | Hosted workspace named after `SITE_NAME` (`projectServer.ts`, `projectDisplayName`) | Every hosted Studio showed «Example site» | `projectDisplayName` suite; `/studio/api/project` returns the site's name | Webroids only (relies on the Lumos `src/consts.ts` convention) |
+| 9 | Plain wording when the site changed under an open editor (`git.studio.sharedBranchChanged`, `…Save`, 18 locales) | Clients saw «Der gemeinsame Branch hat sich geändert», Git language they do not know | `catalogParity` suite; hosted: edit while a push is followed, the message speaks of the site | Not proposed yet |
+| 10 | A push to a work branch runs the static checks and the affected suites, not the full gate (`scripts/policy/pushChecks.mts`, `scripts/gate/affectedSuites.ts`) | The full gate takes 15 to 20 minutes and ran on every push and again before the merge | `pushChecks` and `affectedSuites` suites; `agent check <pr>` still runs the full gate before a merge | Webroids only (upstream has no full gate before a merge) |
 | 11 | Vendored package tarballs (`vendor/*.tgz`) go into the image with the site's manifests (`studio/scripts/siteCache.ts`) | A site can depend on a private package it carries itself (webroids.com: Pünktli). The image cannot fetch it from GitHub, so its `npm ci` failed | `siteCache` suite; the container build of a site with `file:vendor/…tgz` succeeds | Not proposed yet |
 | 12 | The bare Studio host opens the editor (`studio/src/cloudflare/worker.ts`) | Someone who typed only `studio.<domain>` got the site preview instead of the editor | `githubWebhook` suite: «the bare Studio host opens the editor»; hosted: open the Studio host without a path | Not proposed yet |
-| 13 | Following GitHub works before anyone opened the Git panel (`gitWorkspace.ts` `initialize`, `featureRoutes.ts` `followFor`, `publish.ts` `submitReview`) | Without a Git workspace only the older file sync ran. It refuses a push outside `src/` (a readme, package.json), so sending for review failed until a container restart; and the first workspace took GitHub's current head as already known | `gitWorkspaceFollow` suite: «a draft without a Git workspace …»; `publishReview` suite: «a review follows GitHub before …»; hosted: on a fresh Studio push a readme change, then send a text for review | Belongs to [flowtricks/stacki#158](https://github.com/flowtricks/stacki/issues/158) |
+| 13 | Following GitHub works before anyone opened the Git panel (`gitWorkspace.ts` `initialize`, `featureRoutes.ts` `followFor`, `publish.ts` `submitReview`) | Without a Git workspace only the older file sync ran. It refuses a push outside `src/` (a readme, package.json), so sending for review failed until a container restart; and the first workspace took GitHub's current head as already known | `gitWorkspaceFollow` suite: «a draft without a Git workspace …»; `publishReview` suite: «a review follows GitHub before …»; hosted: on a fresh Studio push a readme change, then send a text for review | Not in 1.4.33: upstream's `followFor` still returns «current» without a Git workspace, and its review still asks the older file sync first. Belongs to [flowtricks/stacki#158](https://github.com/flowtricks/stacki/issues/158) |
 
 ### Not needed any more
+
+Merged upstream in 1.4.33; the upstream version is used unchanged:
+
+| # | What | Upstream |
+| --- | --- | --- |
+| 1 | Pull a repository with links; count changed lines on Git 2.39 | [#156](https://github.com/flowtricks/stacki/pull/156) |
+| 2 | Role code check resolves Astro from the site first | [#161](https://github.com/flowtricks/stacki/pull/161) |
+| 5 | Follow GitHub before publishing or sending for review | [#166](https://github.com/flowtricks/stacki/pull/166) (holds [#162](https://github.com/flowtricks/stacki/pull/162)) |
+| 6 | «Get from GitHub» in the sync notice; upstream shows it to `publish:review` roles too | [#164](https://github.com/flowtricks/stacki/pull/164) |
+| 7 | GitHub push webhook; upstream's `githubFollowLoop.ts` never drops a push that arrives during a follow | [#166](https://github.com/flowtricks/stacki/pull/166) |
+| 8 | Role permission `publish:review` | [#163](https://github.com/flowtricks/stacki/pull/163) |
 
 - **`enable_request_signal`** in `studio/cloudflare/wrangler.jsonc`: upstream ships it since 1.4.30.
   A project whose `wrangler.jsonc` predates 1.4.30 still has to add it by hand
@@ -37,17 +49,7 @@ instead of once per project. Code that has no upstream equivalent is marked with
   panel on a hosted Studio built from this branch after a container restart.
 - **Pull skips links** (a client project patch): replaced by #1.
 
-## Features
-
-| # | What | Why | How to check | Upstream |
-| --- | --- | --- | --- | --- |
-| 5 | Follow GitHub before publishing or sending for review (`gitWorkspaceActions.ts` `followGitHub`, `publish.ts` `followBeforePublish`) | A code push to `main` made every later publish fail with «GitHub changed», and only an admin pull fixed it. Now Studio takes the new commits in first when they touch no file with unsaved changes. When they do, nothing is discarded: a direct publish becomes a review request (a pull request), so Webroids is told and merges by hand | `gitWorkspaceFollow` suite; hosted: push a code change to `main`, then change a text and publish without pulling | PR [flowtricks/stacki#162](https://github.com/flowtricks/stacki/pull/162), issue [flowtricks/stacki#158](https://github.com/flowtricks/stacki/issues/158) |
-| 6 | «Get from GitHub» button in the sync notice for publishing roles (`SyncNotice.tsx`, `/studio/api/sync` `{ follow: true }`) | Lets a publisher take a push in without the Git panel. Overlaps are listed by file, never merged | Hosted: push to `main`, wait for the notice, press the button | PR [flowtricks/stacki#164](https://github.com/flowtricks/stacki/pull/164), part of [flowtricks/stacki#158](https://github.com/flowtricks/stacki/issues/158) |
-| 7 | GitHub push webhook (`/studio/webhook/github`, `cloudflare/gitWorkspaceRoutes.ts` `githubWebhookRoute`, `worker.ts` `githubPushRoute`, container `/studio/api/github-push`) | A push to the published branch is taken in at once, also while nobody has Studio open, so the next editor starts on the current code | `githubWebhook` suite; hosted: GitHub → Settings → Webhooks → Recent deliveries shows 202, and the Worker log shows «Studio followed GitHub» | PR [flowtricks/stacki#166](https://github.com/flowtricks/stacki/pull/166), issue [flowtricks/stacki#160](https://github.com/flowtricks/stacki/issues/160) |
-
-| 8 | Role permission `publish:review` (`shared/properties/projectRoles.ts` `publishAction`, `publishRoutes.ts`, `PublishControl.tsx`) | A client role sends its changes for review: Studio opens a pull request and Webroids decides what goes live. Roles with `publish` keep publishing directly | `publishRoles` and `publishReview` suites, renderer `publishControl`; hosted: as the content role, change a text, press «Zur Prüfung senden», a pull request appears | PR [flowtricks/stacki#163](https://github.com/flowtricks/stacki/pull/163), issue [flowtricks/stacki#159](https://github.com/flowtricks/stacki/issues/159) |
-| 9 | Plain wording when the site changed under an open editor (`git.studio.sharedBranchChanged`, `…Save`, 18 locales) | Clients saw «Der gemeinsame Branch hat sich geändert», Git language they do not know | `catalogParity` suite; hosted: edit while a push is followed, the message speaks of the site | Not proposed yet |
-| 10 | A push to a work branch runs the static checks and the affected suites, not the full gate (`scripts/policy/pushChecks.mts`, `scripts/gate/affectedSuites.ts`) | The full gate takes 15 to 20 minutes and ran on every push and again before the merge | `pushChecks` and `affectedSuites` suites; `agent check <pr>` still runs the full gate before a merge | Webroids only (upstream has no full gate before a merge) |
+## Setup of features that are upstream now
 
 ### Setting up `publish:review` (#8)
 
@@ -70,5 +72,5 @@ instead of once per project. Code that has no upstream equivalent is marked with
 4. Check: the ping delivery answers 204. A push to another branch answers 202 «Ignored push» and wakes
    nothing.
 
-Only one follow runs at a time. Pushes that arrive meanwhile make it run once more, never more. A
+Only one follow runs at a time. Pushes that arrive meanwhile make the running one follow again, so none is lost. A
 sleeping container is woken so its stored copy is current for the next editor.
