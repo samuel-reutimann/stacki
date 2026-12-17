@@ -82,7 +82,7 @@ export const messages = {
   'assets.delete.title': '要刪除 {name} 嗎？',
   'assets.drop.limit': '一次最多拖放 {count} 個檔案。',
   'assets.empty': '資料夾是空的。將檔案拖放到這裡，或使用上傳按鈕。',
-  'assets.error.allowance': '已達素材上限：200 個檔案或 100 MB。請先移除或最佳化素材再上傳。',
+  'assets.error.allowance': '已達素材上限：900 個檔案或 500 MB。請先移除或最佳化素材再上傳。',
   'assets.error.changesNotRestored': '無法還原素材變更',
   'assets.error.changesNotSaved': '無法保存素材變更',
   'assets.error.folderHidden': '含有隱藏檔案或符號連結的資料夾無法移動',

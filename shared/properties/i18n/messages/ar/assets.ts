@@ -105,7 +105,7 @@ export const messages = {
   'assets.delete.title': 'حذف {name}؟',
   'assets.drop.limit': 'أفلت {count} ملفات كحد أقصى دفعة واحدة.',
   'assets.empty': 'مجلد فارغ. أفلت الملفات هنا أو استخدم زر الرفع.',
-  'assets.error.allowance': 'تم بلوغ حد الأصول: 200 ملف أو 100 MB. احذف أصولًا أو حسّنها قبل الرفع.',
+  'assets.error.allowance': 'تم بلوغ حد الأصول: 900 ملف أو 500 MB. احذف أصولًا أو حسّنها قبل الرفع.',
   'assets.error.changesNotRestored': 'تعذّرت استعادة تغييرات الأصول',
   'assets.error.changesNotSaved': 'تعذّر حفظ تغييرات الأصول',
   'assets.error.folderHidden': 'لا يمكن نقل المجلدات التي تحتوي على ملفات مخفية أو روابط رمزية',

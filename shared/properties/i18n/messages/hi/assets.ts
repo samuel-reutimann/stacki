@@ -90,7 +90,7 @@ export const messages = {
   'assets.delete.title': '{name} हटाएँ?',
   'assets.drop.limit': 'एक बार में अधिकतम {count} फ़ाइलें छोड़ें।',
   'assets.empty': 'खाली फ़ोल्डर। फ़ाइलें यहाँ छोड़ें या अपलोड बटन का उपयोग करें।',
-  'assets.error.allowance': 'एसेट की सीमा पूरी हो गई: 200 फ़ाइलें या 100 MB। अपलोड से पहले एसेट हटाएँ या ऑप्टिमाइज़ करें।',
+  'assets.error.allowance': 'एसेट की सीमा पूरी हो गई: 900 फ़ाइलें या 500 MB। अपलोड से पहले एसेट हटाएँ या ऑप्टिमाइज़ करें।',
   'assets.error.changesNotRestored': 'एसेट के बदलाव पुनर्स्थापित नहीं हो सके',
   'assets.error.changesNotSaved': 'एसेट के बदलाव सहेजे नहीं जा सके',
   'assets.error.folderHidden': 'छिपी फ़ाइलों या सिंबॉलिक लिंक वाले फ़ोल्डर नहीं हटाए जा सकते',

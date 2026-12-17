@@ -98,7 +98,7 @@ export const messages = {
   'assets.delete.title': 'Usunąć {name}?',
   'assets.drop.limit': 'Upuść maksymalnie {count} plików naraz.',
   'assets.empty': 'Pusty folder. Upuść tutaj pliki lub użyj przycisku przesyłania.',
-  'assets.error.allowance': 'Osiągnięto limit zasobów: 200 plików lub 100 MB. Przed przesłaniem usuń lub zoptymalizuj zasoby.',
+  'assets.error.allowance': 'Osiągnięto limit zasobów: 900 plików lub 500 MB. Przed przesłaniem usuń lub zoptymalizuj zasoby.',
   'assets.error.changesNotRestored': 'Nie udało się przywrócić zmian w zasobach',
   'assets.error.changesNotSaved': 'Nie udało się zapisać zmian w zasobach',
   'assets.error.folderHidden': 'Folderów zawierających ukryte pliki lub dowiązania symboliczne nie można przenosić',

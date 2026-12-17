@@ -85,7 +85,7 @@ export const messages = {
   'assets.delete.title': '{name}を削除しますか？',
   'assets.drop.limit': '一度にドロップできるファイルは最大{count}件です。',
   'assets.empty': '空のフォルダーです。ここにファイルをドロップするか、アップロードボタンを使ってください。',
-  'assets.error.allowance': 'アセットの上限（200ファイルまたは100 MB）に達しました。アップロードする前にアセットを削除または最適化してください。',
+  'assets.error.allowance': 'アセットの上限（900ファイルまたは500 MB）に達しました。アップロードする前にアセットを削除または最適化してください。',
   'assets.error.changesNotRestored': 'アセットの変更を復元できませんでした',
   'assets.error.changesNotSaved': 'アセットの変更を保持できませんでした',
   'assets.error.folderHidden': '隠しファイルやシンボリックリンクを含むフォルダーは移動できません',

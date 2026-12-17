@@ -31,7 +31,7 @@ import { prepareStudioLocal } from '../../vendor/stacki/electron/previewServer/s
 import { STUDIO_STATE_DIRECTORY } from '../../vendor/stacki/shared/properties/studioLocal';
 import path from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { markSourceFile } from '../../vendor/stacki/electron/previewServer/previewMarkers';
+import { markSourceFile, sectionGuardPlugin } from '../../vendor/stacki/electron/previewServer/previewMarkers';
 import { componentPreviewPlugin, previewSupportFiles, renderComponentPreviewPage } from '../../vendor/stacki/electron/previewServer/componentPreview';
 import { CANVAS_ROUTE_FILE, CANVAS_ROUTE_PATTERN } from '../../vendor/stacki/electron/previewServer/canvasRoute';
 import { astroConfigFile, configImportFiles } from '../../vendor/stacki/electron/preview/configImports';
@@ -143,6 +143,8 @@ function studioIntegration(options: Options): AstroIntegration {
               sourceWatch(),
               componentPreviewPlugin([options.root], readPackagePreviews),
               previewPlugin({ ...options, trailingSlash: config.trailingSlash }, features, rooms),
+              // One component that throws renders as a placeholder; the rest of the page renders (sectionGuard.ts).
+              sectionGuardPlugin(),
             ],
           },
         });
@@ -245,7 +247,7 @@ async function handleRequest(
   }
   const work = () => handleRequestInWorkspace(request, response, options, features, rooms, catalogs);
   const pathname = new URL(request.url ?? '/', 'http://studio').pathname;
-  // Webroids customization: a GitHub push is followed without a lease; the follow locks the workspace itself.
+  // A GitHub push is followed without a lease; the follow locks the workspace itself.
   if (request.method === 'GET' || request.method === 'HEAD' || isGitWorkspaceRead(pathname) || pathname === GITHUB_PUSH_PATH) {
     return work();
   }

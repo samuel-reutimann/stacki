@@ -90,7 +90,7 @@ export const messages = {
   'assets.delete.title': '{name} verwijderen?',
   'assets.drop.limit': 'Sleep maximaal {count} bestanden tegelijk.',
   'assets.empty': 'Lege map. Sleep bestanden hierheen of gebruik de uploadknop.',
-  'assets.error.allowance': 'Assetlimiet bereikt: 200 bestanden of 100 MB. Verwijder of optimaliseer assets voordat je uploadt.',
+  'assets.error.allowance': 'Assetlimiet bereikt: 900 bestanden of 500 MB. Verwijder of optimaliseer assets voordat je uploadt.',
   'assets.error.changesNotRestored': 'Assetwijzigingen konden niet worden hersteld',
   'assets.error.changesNotSaved': 'Assetwijzigingen konden niet worden bewaard',
   'assets.error.folderHidden': 'Mappen met verborgen bestanden of symbolische links kunnen niet worden verplaatst',

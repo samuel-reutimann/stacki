@@ -90,7 +90,7 @@ export const messages = {
   'assets.delete.title': '{name} silinsin mi?',
   'assets.drop.limit': 'Aynı anda en fazla {count} dosya bırakın.',
   'assets.empty': 'Klasör boş. Dosyaları buraya bırakın veya yükle düğmesini kullanın.',
-  'assets.error.allowance': 'Varlık kotasına ulaşıldı: 200 dosya veya 100 MB. Yüklemeden önce varlıkları kaldırın veya optimize edin.',
+  'assets.error.allowance': 'Varlık kotasına ulaşıldı: 900 dosya veya 500 MB. Yüklemeden önce varlıkları kaldırın veya optimize edin.',
   'assets.error.changesNotRestored': 'Varlık değişiklikleri geri yüklenemedi',
   'assets.error.changesNotSaved': 'Varlık değişiklikleri kalıcı olarak kaydedilemedi',
   'assets.error.folderHidden': 'Gizli dosya veya sembolik bağlantı içeren klasörler taşınamaz',

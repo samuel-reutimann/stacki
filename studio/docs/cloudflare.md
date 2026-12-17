@@ -20,7 +20,7 @@ source distribution does not create resources or claim that an account is config
 - GitHub sync checks are sequential, at most once per minute per active editor, and skipped in hidden tabs.
 - Collaboration broadcasts and local previews update immediately. Durable snapshots batch over two seconds; unchanged snapshots are not uploaded again. Saved is acknowledged only after persistence succeeds.
 - Reconnection uses exponential backoff up to a minute; edit queues are bounded.
-- Uploads are limited to 20 MB each, 200 public asset files, and 100 MB total. Publishing reads existing repository assets separately: up to 100,000 files / 8 GiB for GitHub and 2 GiB of source for isolated hosting builds, with a ten-minute command timeout. These budgets do not raise the separate draft-upload limits.
+- Uploads are limited to 20 MB each. The site's pictures, committed ones included, may reach 900 files and 500 MB. Publishing reads existing repository assets separately: up to 100,000 files / 8 GiB for GitHub and 2 GiB of source for isolated hosting builds, with a ten-minute command timeout. These budgets do not raise the separate draft-upload limits.
 - Workers have 50 ms CPU limits; paid request logging/tracing stays disabled. Unauthenticated requests cannot start the Container. Public site assets stay separate from editor compute.
 
 These reduce accidental use; they are not a monthly spending cap. Active editors, abusive traffic, other account resources, storage operations, and subscription fees can still increase the bill. Check any other account resources and subscriptions separately.
@@ -146,6 +146,16 @@ npx wrangler secret put CONTAINER_TOKEN --config cloudflare/wrangler.jsonc
 Use independent cryptographically random values of at least 32 bytes for the final two secrets. The App private key may contain actual newlines or escaped `\n` sequences. Never put these credentials in the Astro site's public environment variables.
 
 Optional AI configuration: set `AI_BASE_URL` and `AI_MODEL` in Worker vars; use a secret for `AI_API_KEY` if your provider requires one. `AI_BASE_URL` is the OpenAI-compatible base URL, typically ending in `/v1`; the gateway appends `/chat/completions`. Without a provider, the AI panel explains the missing configuration. The endpoint must use HTTPS and be reachable from the Worker. A local model on your laptop is only usable in local development unless you intentionally host an authenticated reachable endpoint.
+
+### GitHub push webhook (optional)
+
+Without a webhook, Studio learns about a push when someone has it open or publishes. With one, a push to the published branch is taken in at once, also while nobody edits, so the next person starts on the current code. Studio takes it in only when the new commits touch no file with unsaved changes, the same rule it applies before every publish.
+
+1. Store a random secret only in the Worker: `npx wrangler secret put GITHUB_WEBHOOK_SECRET --config cloudflare/wrangler.jsonc` (at least 16 characters; 32 random bytes are a good choice). Without it, `/studio/webhook/github` answers 404.
+2. In the website repository, open Settings → Webhooks → Add webhook. Payload URL `https://example.com/studio/webhook/github`, content type `application/json`, the same secret, and only the push event.
+3. If Cloudflare Access guards the studio host, add a bypass for the path `/studio/webhook/github` only. A delivery carries no session; its `X-Hub-Signature-256` signature is its proof.
+
+The ping delivery answers 204. A push to another repository or branch, or a branch deletion, answers 202 and wakes nothing. One follow runs at a time; pushes that arrive during it make it run once more, never more.
 
 ## CMS connections
 

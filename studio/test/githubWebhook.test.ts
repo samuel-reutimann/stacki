@@ -1,6 +1,6 @@
 // Goal: GitHub's push delivery reaches the preview container only when GitHub signed it with the hook's
 // secret and it moved Studio's own published branch; every other delivery is answered without waking it.
-// The route does not exist until a secret is set (Webroids customization, docs/webroids-customizations.md).
+// The route does not exist until a secret is set.
 // Method: the signature check, the payload parser and the branch rule run as plain functions against
 // signatures made with Node's crypto, including the bytes as they turn invalid. Then the shipped Worker
 // runs in workerd (workerRuntime.ts), whose container stub echoes what reached it: a signed push to

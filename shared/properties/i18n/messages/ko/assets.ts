@@ -85,7 +85,7 @@ export const messages = {
   'assets.delete.title': '{name}을(를) 삭제할까요?',
   'assets.drop.limit': '한 번에 최대 {count}개의 파일만 놓을 수 있습니다.',
   'assets.empty': '빈 폴더입니다. 여기에 파일을 놓거나 업로드 버튼을 사용하세요.',
-  'assets.error.allowance': '에셋 한도(파일 200개 또는 100MB)에 도달했습니다. 업로드하기 전에 에셋을 제거하거나 최적화하세요.',
+  'assets.error.allowance': '에셋 한도(파일 900개 또는 500MB)에 도달했습니다. 업로드하기 전에 에셋을 제거하거나 최적화하세요.',
   'assets.error.changesNotRestored': '에셋 변경 사항을 복원할 수 없습니다',
   'assets.error.changesNotSaved': '에셋 변경 사항을 저장할 수 없습니다',
   'assets.error.folderHidden': '숨김 파일이나 심볼릭 링크가 있는 폴더는 이동할 수 없습니다',

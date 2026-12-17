@@ -90,7 +90,7 @@ export const messages = {
   'assets.delete.title': 'Eliminare {name}?',
   'assets.drop.limit': 'Rilascia al massimo {count} file alla volta.',
   'assets.empty': 'Cartella vuota. Rilascia qui i file o usa il pulsante di caricamento.',
-  'assets.error.allowance': 'Limite delle risorse raggiunto: 200 file o 100 MB. Rimuovi o ottimizza delle risorse prima di caricarne altre.',
+  'assets.error.allowance': 'Limite delle risorse raggiunto: 900 file o 500 MB. Rimuovi o ottimizza delle risorse prima di caricarne altre.',
   'assets.error.changesNotRestored': 'Impossibile ripristinare le modifiche alle risorse',
   'assets.error.changesNotSaved': 'Impossibile rendere persistenti le modifiche alle risorse',
   'assets.error.folderHidden': 'Le cartelle che contengono file nascosti o collegamenti simbolici non possono essere spostate',

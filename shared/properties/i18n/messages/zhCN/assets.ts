@@ -82,7 +82,7 @@ export const messages = {
   'assets.delete.title': '删除 {name}？',
   'assets.drop.limit': '一次最多拖放 {count} 个文件。',
   'assets.empty': '空文件夹。将文件拖放到此处，或使用上传按钮。',
-  'assets.error.allowance': '已达到资源上限：200 个文件或 100 MB。请先移除或优化资源再上传。',
+  'assets.error.allowance': '已达到资源上限：900 个文件或 500 MB。请先移除或优化资源再上传。',
   'assets.error.changesNotRestored': '无法恢复资源更改',
   'assets.error.changesNotSaved': '无法保存资源更改',
   'assets.error.folderHidden': '无法移动包含隐藏文件或符号链接的文件夹',

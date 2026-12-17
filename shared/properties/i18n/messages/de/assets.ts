@@ -90,7 +90,7 @@ export const messages = {
   'assets.delete.title': '{name} löschen?',
   'assets.drop.limit': 'Lege höchstens {count} Dateien auf einmal ab.',
   'assets.empty': 'Leerer Ordner. Lege Dateien hier ab oder nutze die Upload-Schaltfläche.',
-  'assets.error.allowance': 'Asset-Limit erreicht: 200 Dateien oder 100 MB. Entferne oder optimiere Assets, bevor du hochlädst.',
+  'assets.error.allowance': 'Asset-Limit erreicht: 900 Dateien oder 500 MB. Entferne oder optimiere Assets, bevor du hochlädst.',
   'assets.error.changesNotRestored': 'Die Asset-Änderungen konnten nicht wiederhergestellt werden',
   'assets.error.changesNotSaved': 'Die Asset-Änderungen konnten nicht gespeichert werden',
   'assets.error.folderHidden': 'Ordner mit versteckten Dateien oder symbolischen Links können nicht verschoben werden',

@@ -33,10 +33,10 @@ process.on('disconnect', () => process.exit(0));
 /**
  * The manifest of the first Astro installed beside one of `bases`, tried in order.
  *
- * Webroids customization (docs/webroids-customizations.md): the site's Astro comes first. The check runs inside the
- * site's Astro process, whose working folder is the site, and the hosted image installs Studio with `--omit=dev`, so
- * there Astro exists only in the site and every change by a restricted role failed with "Cannot find module
- * 'astro/package.json'". Studio's own copy stays the fallback for a checkout whose site folder has none.
+ * The site's Astro comes first. The check runs inside the site's Astro process, whose working folder is the site, and
+ * the hosted image installs Studio with `--omit=dev`, so there Astro exists only in the site and every change by a
+ * restricted role failed with "Cannot find module 'astro/package.json'". Studio's own copy stays the fallback for a
+ * checkout whose site folder has none.
  */
 export function resolveAstroManifest(bases: readonly string[]): string {
   assert(bases.length > 0, 'Astro is looked up from at least one place');

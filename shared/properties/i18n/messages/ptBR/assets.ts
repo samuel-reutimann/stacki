@@ -90,7 +90,7 @@ export const messages = {
   'assets.delete.title': 'Excluir {name}?',
   'assets.drop.limit': 'Solte no máximo {count} arquivos por vez.',
   'assets.empty': 'Pasta vazia. Solte arquivos aqui ou use o botão de enviar.',
-  'assets.error.allowance': 'Limite de recursos atingido: 200 arquivos ou 100 MB. Remova ou otimize recursos antes de enviar.',
+  'assets.error.allowance': 'Limite de recursos atingido: 900 arquivos ou 500 MB. Remova ou otimize recursos antes de enviar.',
   'assets.error.changesNotRestored': 'Não foi possível restaurar as alterações dos recursos',
   'assets.error.changesNotSaved': 'Não foi possível salvar as alterações dos recursos',
   'assets.error.folderHidden': 'Pastas com arquivos ocultos ou links simbólicos não podem ser movidas',
