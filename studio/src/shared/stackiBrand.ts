@@ -11,11 +11,15 @@ export const stackiMarkPath =
   '97.924 229 197.561V137.973C229 121.215 215.415 107.63 198.657 107.63H137.97' +
   '3Z';
 
+// Webroids product icon for Stacki (Figma «Webroids – Product Icon Set», Finales Set).
+const stackiIconSvg =
+  '<path d="M81.6667 11.6667H49C38.6907 11.6667 30.3334 20.024 30.3334 30.3333V63C30.3334 73.3093 38.6907 81.6667 49 81.6667H81.6667C91.976 81.6667 100.333 73.3093 100.333 63V30.3333C100.333 20.024 91.976 11.6667 81.6667 11.6667Z" fill="url(#g)"/><path d="M21 30.3333H37.3333C39.8086 30.3333 42.1826 31.3167 43.933 33.067C45.6833 34.8174 46.6666 37.1913 46.6666 39.6667V56C46.6666 58.4754 47.65 60.8493 49.4003 62.5997C51.1506 64.35 53.5246 65.3333 56 65.3333H72.3333C74.8086 65.3333 77.1826 66.3167 78.933 68.067C80.6833 69.8174 81.6666 72.1913 81.6666 74.6667V91C81.6666 93.4754 80.6833 95.8493 78.933 97.5997C77.1826 99.35 74.8086 100.333 72.3333 100.333H56C53.5246 100.333 51.1506 99.35 49.4003 97.5997C47.65 95.8493 46.6666 93.4754 46.6666 91V74.6667C46.6666 72.1913 45.6833 69.8174 43.933 68.067C42.1826 66.3167 39.8086 65.3333 37.3333 65.3333H21C18.5246 65.3333 16.1506 64.35 14.4003 62.5997C12.65 60.8493 11.6666 58.4754 11.6666 56V39.6667C11.6666 37.1913 12.65 34.8174 14.4003 33.067C16.1506 31.3167 18.5246 30.3333 21 30.3333Z" fill="#1F1D1E"/><defs><linearGradient id="g" x1="30.3334" y1="11.6667" x2="100.333" y2="81.6667" gradientUnits="userSpaceOnUse"><stop stop-color="#8E00FE"/><stop offset="1" stop-color="#3100BE"/></linearGradient></defs>';
+
 export const stackiFavicon = `data:image/svg+xml,${encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 458 458"><style>path{fill:#191919}@media(prefers-color-scheme:dark){path{fill:#fff}}</style><path d="${stackiMarkPath}"/></svg>`,
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 112" fill="none">${stackiIconSvg}</svg>`,
 )}`;
 
-// Keep the publishing badge at the lower left so the Stacki mark stays recognizable.
+// Keep the publishing badge at the lower left so the Stacki icon stays recognizable.
 export const stackiPublishingFavicon = `data:image/svg+xml,${encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 458 458"><style>path{fill:#191919}@media(prefers-color-scheme:dark){path{fill:#fff}}</style><path d="${stackiMarkPath}"/><circle cx="72" cy="386" r="62" fill="#22c55e" stroke="#191919" stroke-width="20"/></svg>`,
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 112" fill="none">${stackiIconSvg}<circle cx="18" cy="94" r="15" fill="#22c55e" stroke="#191919" stroke-width="5"/></svg>`,
 )}`;
