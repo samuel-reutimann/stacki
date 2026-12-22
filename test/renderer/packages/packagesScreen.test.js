@@ -461,10 +461,10 @@ app.whenReady().then(async () => { try {
   await motionSettled();
   dialogs.updateAll = await steady(DIALOG);
   dialogs.updateAllPicks = await js('[...document.querySelectorAll("[data-pick]")].map((p) => p.dataset.pick + ":" + p.dataset.kind + ":" + p.querySelector("input").checked)');
-  dialogs.updateAllButton = await js('document.querySelector("[data-action=update-all]").textContent');
+  dialogs.updateAllButton = await until('document.querySelector("[data-action=update-all]")?.textContent');
   await shot('dialog-update-all', 'dialog[open] .modal');
   await js('document.querySelector("[data-pick][data-kind=major] input").click()');
-  dialogs.updateAllButtonMajor = await until('document.querySelector("[data-action=update-all]").textContent.startsWith("Review") && document.querySelector("[data-action=update-all]").textContent');
+  dialogs.updateAllButtonMajor = await until('document.querySelector("[data-action=update-all]")?.textContent.startsWith("Review") && document.querySelector("[data-action=update-all]").textContent');
   await close();
   await js('document.querySelector("[data-panel=big-380] [data-package=lenis] .packages-row-head").click()');
   await until('document.querySelector("dialog[open] [data-links] [data-link=homepage]") && document.querySelector("dialog[open] [data-fact=license]")');
