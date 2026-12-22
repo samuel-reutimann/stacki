@@ -116,6 +116,7 @@ const SITE =
 const PROBE = (directory) => `
 const { app, BrowserWindow } = require('electron');
 const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
+const { waitFor, waitForSteady } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -123,7 +124,6 @@ const DIRECTORY = ${JSON.stringify(directory)};
 const EXPECTED = ${JSON.stringify(EXPECTED)};
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html' };
 app.on('window-all-closed', () => {});
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const READ = \`(() => {
   const site = document.querySelector('.preview-mode-stage iframe');
   const siteWindow = site === null ? undefined : site.contentWindow;
@@ -155,24 +155,43 @@ app.whenReady().then(async () => {
     win.webContents.sendInputEvent({ type: 'mouseDown', x: Math.round(x), y: Math.round(y), button: 'left', clickCount: 1 });
     win.webContents.sendInputEvent({ type: 'mouseUp', x: Math.round(x), y: Math.round(y), button: 'left', clickCount: 1 });
   };
+  // Input reaches the page some time after it is sent, and what it does can take another task (the site
+  // posts its keys to the editor). So each action waits until its last event has arrived in either
+  // document, then until nothing the test reads changes any more.
+  const WATCH = \`(() => {
+    window.input_seen = window.input_seen || { keyup: 0, mouseup: 0 };
+    const frame = document.querySelector('.preview-mode-stage iframe');
+    for (const target of [window, frame === null ? undefined : frame.contentWindow]) {
+      if (target === undefined || target.input_watched === true) { continue; }
+      target.input_watched = true;
+      for (const type of ['keyup', 'mouseup']) { target.addEventListener(type, () => { window.input_seen[type] += 1; }, true); }
+    }
+    return { ...window.input_seen };
+  })()\`;
+  const settled = async (what, type, before) => {
+    await waitFor({ what: what + ' arrived', read: () => host('window.input_seen.' + type), until: (count) => count > before });
+    await waitForSteady({ what: what + ' was handled', read: () => host(READ), until: () => true });
+  };
   const press = async (key, modifiers) => {
+    const before = (await host(WATCH)).keyup;
     win.webContents.sendInputEvent({ type: 'keyDown', keyCode: key, modifiers });
     win.webContents.sendInputEvent({ type: 'char', keyCode: key, modifiers });
     win.webContents.sendInputEvent({ type: 'keyUp', keyCode: key, modifiers });
-    await sleep(250);
+    await settled('key ' + key, 'keyup', before);
   };
   // A click on an element of the site, by its box in the host's coordinates.
   const clickInSite = async (selector) => {
     const box = await host('(() => { const frame = document.querySelector(".preview-mode-stage iframe"); const outer = frame.getBoundingClientRect(); const scale = outer.width / frame.offsetWidth; const inner = frame.contentDocument.querySelector(' + JSON.stringify(selector) + ').getBoundingClientRect(); return { x: outer.left + (inner.left + inner.width / 2) * scale, y: outer.top + (inner.top + Math.min(inner.height / 2, 12)) * scale }; })()');
+    const before = (await host(WATCH)).mouseup;
     click(box.x, box.y);
-    await sleep(200);
+    await settled('the click on ' + selector, 'mouseup', before);
   };
   const output = { fromSite: [], fromHost: [], fields: [], modified: undefined, extra: undefined, design: undefined, error: undefined };
   try {
     win.webContents.focus();
     await win.loadURL('http://127.0.0.1:' + server.address().port + '/');
-    for (let spin = 0; spin < 200 && !(await host('document.querySelector(".preview-mode-stage iframe") !== null && document.querySelector(".preview-mode-stage iframe").contentDocument.readyState === "complete"')); spin += 1) { await sleep(20); }
-    await sleep(500);
+    await waitFor({ what: 'the preview and its site are loaded', read: () => host('(() => { const frame = document.querySelector(".preview-mode-stage iframe"); return frame !== null && frame.contentDocument.getElementById("size") !== null && frame.contentDocument.readyState === "complete"; })()'), until: (loaded) => loaded });
+    await waitForSteady({ what: 'the preview is laid out', read: () => host(READ), until: (read) => read.siteWidth > 0 });
     // Focus in the site: a click on its heading.
     await clickInSite('h1');
     for (const expected of EXPECTED) {
@@ -204,14 +223,13 @@ app.whenReady().then(async () => {
     }
     // Focus in the editor (as after a click on the play button): the canvas listener reads the key itself.
     await host('document.activeElement && document.activeElement.blur && document.activeElement.blur(), document.body.focus(), true');
-    await sleep(100);
+    await waitForSteady({ what: 'the editor has the focus', read: () => host(READ), until: (read) => read.hostFocus === 'BODY' });
     const forwardedBefore = (await host(READ)).forwarded;
     await press('4', []);
     output.fromHost.push({ key: '4', forwardedBefore, ...(await host(READ)) });
     // Leave the preview: the canvas keeps the device, and its own keys still work there.
     await host('window.harness.setMode("design"), true');
-    await sleep(300);
-    const kept = await host(READ);
+    const kept = await waitForSteady({ what: 'the canvas is back', read: () => host(READ), until: (read) => read.stageWidth === undefined });
     await press('3', []);
     output.design = { kept, afterKey: await host(READ) };
   } catch (error) { output.error = String((error && error.stack) || error); }

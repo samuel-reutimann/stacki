@@ -63,13 +63,13 @@ const HOST =
 const PROBE = (directory) => `
 const { app, BrowserWindow } = require('electron');
 const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
+const { waitFor, waitForSteady } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
 const DIRECTORY = ${JSON.stringify(directory)};
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html' };
 app.on('window-all-closed', () => {});
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const READ = \`(() => {
   const frame = document.querySelector('.frame-sized');
   const page = frame.querySelector('.frame-clip').getBoundingClientRect();
@@ -98,17 +98,23 @@ app.whenReady().then(async () => {
   try {
     for (const mode of ['design', 'preview']) {
       await win.loadURL('http://127.0.0.1:' + server.address().port + '/?mode=' + mode);
-      for (let spin = 0; spin < 200 && !(await host('window.harness !== undefined && document.querySelector(".frame-sized") !== null')); spin += 1) { await sleep(20); }
-      await sleep(400);
+      await waitFor({ what: mode + ': the harness is drawn', read: () => host('window.harness !== undefined && document.querySelector(".frame-sized") !== null'), until: (drawn) => drawn });
+      await waitForSteady({ what: mode + ': the frame is laid out', read: () => host(READ), until: (read) => read.page.width > 0 });
       // The pointer over the stage shows the handles (they fade in on hover). Wait, bounded, for the
       // fade to finish instead of a fixed pause: on the macOS runner the first mode was read while
       // its handles were still at opacity 0 (Check on a428bc5a). The move is repeated, since a hover
       // can be missed while the page is still settling; one that never arrives fails at the bound.
       const shown = 'Array.from(document.querySelectorAll(".frame-sized .rz-w, .frame-sized .rz-e, .frame-sized .rz-s")).every((handle) => getComputedStyle(handle).opacity === "1")';
-      for (let spin = 0; spin < 100 && !(await host(shown)); spin += 1) {
-        if (spin % 10 === 0) { mouse('mouseMove', 40 + (spin % 20), 40); }
-        await sleep(30);
-      }
+      let polls = 0;
+      await waitFor({
+        what: mode + ': the handles are shown under the pointer',
+        read: () => {
+          if (polls % 10 === 0) { mouse('mouseMove', 40 + (polls % 20), 40); }
+          polls += 1;
+          return host(shown);
+        },
+        until: (visible) => visible,
+      });
       output.modes[mode] = await host(READ);
       const image = await capturePageRetrying(win.webContents);
       fs.writeFileSync(path.join(DIRECTORY, mode + '.png'), image.toPNG());
@@ -117,20 +123,24 @@ app.whenReady().then(async () => {
     const handle = output.modes.preview.handles.e.box;
     const x = handle.left + handle.width / 2;
     const y = handle.top + handle.height / 2;
-    mouse('mouseMove', x, y);
-    await sleep(100);
+    // Each input waits until the page has received it, so the drag is made of separate moves on any machine.
+    await host('window.pointer_seen = { x: -1, ups: 0 }; window.addEventListener("pointermove", (event) => { window.pointer_seen.x = event.clientX; }, true); window.addEventListener("pointerup", () => { window.pointer_seen.ups += 1; }, true); true');
+    const moveTo = async (left) => {
+      mouse('mouseMove', left, y);
+      await waitFor({ what: 'the pointer at ' + Math.round(left), read: () => host('window.pointer_seen.x'), until: (seen) => Math.abs(seen - Math.round(left)) <= 1 });
+    };
+    await moveTo(x);
     mouse('mouseDown', x, y);
     for (let step = 1; step <= 6; step += 1) {
-      mouse('mouseMove', x + (${DRAG_PX} * step) / 6, y);
-      await sleep(40);
+      await moveTo(x + (${DRAG_PX} * step) / 6);
     }
-    await sleep(100);
+    await waitForSteady({ what: 'the readout shows the dragged size', read: () => host('document.querySelector(".rz-readout") === null ? "" : document.querySelector(".rz-readout").textContent'), until: (text) => text !== '' });
     const during = await capturePageRetrying(win.webContents);
     fs.writeFileSync(path.join(DIRECTORY, 'preview-drag.png'), during.toPNG());
     const readout = await host('document.querySelector(".rz-readout") === null ? "" : document.querySelector(".rz-readout").textContent');
     mouse('mouseUp', x + ${DRAG_PX}, y);
-    await sleep(300);
-    output.dragged = { ...(await host(READ)), readout };
+    await waitFor({ what: 'the drag ended', read: () => host('window.pointer_seen.ups'), until: (ups) => ups > 0 });
+    output.dragged = { ...(await waitForSteady({ what: 'the frame keeps its new size', read: () => host(READ), until: () => true })), readout };
   } catch (error) { output.error = String((error && error.stack) || error); }
   console.log(JSON.stringify(output));
   win.destroy(); server.close(); app.quit();
