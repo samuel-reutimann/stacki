@@ -187,6 +187,7 @@
     "electron/preload/frameStyleSources.ts",
     "electron/preload/frameText.ts",
     "electron/preload/frameTextBuffer.ts",
+    "electron/preload/frameTextCarry.ts",
     "electron/preload/frameTextEditing.ts",
     "electron/preload/frameTextMarks.ts",
     "electron/preload/frameTextMatch.ts",

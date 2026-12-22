@@ -157,6 +157,7 @@ export const messages = {
   'preview.spacing.collapsedPrevious': '外边距与上一个元素合并',
   'preview.text.cannotFormat': '此文本无法在此处设置格式。请使用设置中的“内容”字段。',
   'preview.text.pageChanged': '编辑期间页面发生了变化。文本未保存；请重新选择。',
+  'preview.text.copyTyped': '复制我的文本',
   'preview.text.selectionReaches': '此选区包含了无法一同更改的文本。',
   'preview.text.source.blocked.ambiguous': '{path} 在 {file} 中出现了不止一次。',
   'preview.text.source.blocked.call': '此文本由 {file} 中的 {name}() 返回，编辑器无法将其追溯到单个字符串：请在该处编辑。',

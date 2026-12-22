@@ -159,6 +159,7 @@ export const messages = {
   'preview.spacing.collapsedPrevious': 'Kenar boşluğu önceki öğeyle birleşiyor',
   'preview.text.cannotFormat': 'Bu metin burada biçimlendirilemez. Ayarlar’daki İçerik alanını kullanın.',
   'preview.text.pageChanged': 'Düzenleme sırasında sayfa değişti. Metin kaydedilmedi; yeniden seçin.',
+  'preview.text.copyTyped': 'Metnimi kopyala',
   'preview.text.selectionReaches': 'Bu seçim, birlikte değiştirilemeyen metne uzanıyor.',
   'preview.text.source.blocked.ambiguous': '{path}, {file} içinde birden fazla kez yazılmış.',
   'preview.text.source.blocked.call':

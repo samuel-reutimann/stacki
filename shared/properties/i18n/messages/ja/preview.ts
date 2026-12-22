@@ -161,6 +161,7 @@ export const messages = {
   'preview.spacing.collapsedPrevious': 'マージンが前の要素と相殺されています',
   'preview.text.cannotFormat': 'このテキストはここでは書式設定できません。設定の「コンテンツ」フィールドを使用してください。',
   'preview.text.pageChanged': '編集中にページが変更されました。テキストは保存されていません。もう一度選択してください。',
+  'preview.text.copyTyped': '入力したテキストをコピー',
   'preview.text.selectionReaches': 'この選択範囲には、一緒に変更できないテキストが含まれています。',
   'preview.text.source.blocked.ambiguous': '{path} は {file} 内に複数回記述されています。',
   'preview.text.source.blocked.call': 'このテキストは {file} の {name}() が返すもので、エディターは1つの文字列まで追跡できません。そちらで編集してください。',

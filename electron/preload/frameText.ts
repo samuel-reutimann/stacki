@@ -1,6 +1,6 @@
 import type { CanvasTextTarget, CanvasTextCatalog } from '../../shared/properties/canvasText';
 import { isEditableThroughProps, textReach } from '../../shared/properties/closedComponentReach';
-import { pathsOf, canvasTextSourceMatches, runsOf, elementsWithPath } from './frameRegions';
+import { pathsOf, canvasTextSourceMatches, runsOf, elementsWithPath, onRenderKnown } from './frameRegions';
 import { canvasDragged } from './frameInteraction';
 import { matchCanvasText, canvasTextRect, elementsAt, inCopy } from './frameTextMatch';
 import { createCanvasTextSession } from './frameTextSession';
@@ -154,7 +154,21 @@ export function installCanvasText(
   window.addEventListener('dblclick', click, true);
   window.addEventListener('scroll', session.dismissOnMovement, true);
   window.addEventListener('resize', session.dismissOnMovement);
-  document.addEventListener('avb:morphed', session.reconcile);
+  document.addEventListener('avb:before-morph', session.hold);
+  // After every listener of the same patch, and before anything is painted or typed: the one that takes the editor's
+  // comments out of the page again (frameTargets.ts) is registered later, and an editor counts the nodes around its words.
+  document.addEventListener('avb:morphed', () => {
+    queueMicrotask(() => {
+      session.reconcile();
+      redrawMarks();
+    });
+  });
+  onRenderKnown(() => {
+    session.rendered();
+    redrawMarks();
+  });
+  window.addEventListener('blur', session.away);
+  window.addEventListener('pagehide', session.leaving);
 }
 
 // Exported for the regression suite, which hit-tests a rendered instance the

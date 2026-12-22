@@ -2857,13 +2857,19 @@ frame. The host accepts only current-session target keys and rechecks source bef
 an edit through Desktop's history/save pipeline or Studio's shared document. Catalogs contain
 at most 2,000 targets; text values are limited to 10,000 characters. Structure guards inspect at
 most 1,000 nodes. Editing state crosses to the host only to annotate its existing selection
-outline for shared content; the host may cancel editing when the source or CMS witness changes.
+outline for shared content; the host may cancel editing (the formatting bar does).
+
+A source or CMS change does not end an open plain text edit. The frame looks for the same text in the
+next catalog once the rendering it names is on the page, goes on under that session, and says
+`avb:text-active` and the draft again. A save made in between waits for both, at most 20 seconds. Text
+that was changed or removed meanwhile is refused with `avb:text-refused`, whose `unsaved` holds the
+typed words; the host offers them for copying and writes nothing.
 
 Validated `avb:text-draft` messages mirror typing, composition and local undo/redo in the
 Settings Content field before saving. One transient draft is scoped to the current session,
 project, file and source node; it does not modify source, history or the preview DOM. Nested
 inline markup survives the projection, and expression chips retain their original binding
-while displaying the draft value. Cancellation and source changes discard the mirror. A save
+while displaying the draft value. Cancellation discards the mirror; after a source change the frame sends the draft again. A save
 precedes the inactive message so the mirror remains until the source acknowledges the edit.
 Leaving native editing clears its text selection without clearing another element's selection.
 

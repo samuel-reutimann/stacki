@@ -3,7 +3,7 @@ import { sourceStamps } from './frameMove';
 import type { TextMatch } from './frameTextMatch';
 import type { CanvasTextBreaks } from '../../shared/properties/canvasText';
 import { createTextBuffer, type TextRunChange } from './frameTextBuffer';
-import { placeTextCaret, textEditorRoot, textSelection, type TextSpace } from './frameTextSelection';
+import { placeTextCaret, runsSelection, selectRunsOffsets, textEditorRoot, textSelection, type TextOffsets, type TextSpace } from './frameTextSelection';
 import { installNativeTextEvents } from './frameTextNativeEvents';
 import { installInterceptedPointer, pointOnWords } from './frameTextPointer';
 import { holdTextEditing, isCanvasTextEditing, styleTextEditor } from './frameTextEditing';
@@ -22,7 +22,15 @@ interface NativeTextCallbacks {
   readonly done: (result: NativeTextResult) => void;
 }
 
-export function openNativeText(match: TextMatch, space: TextSpace, event: MouseEvent, callbacks: NativeTextCallbacks, breaks?: CanvasTextBreaks) {
+/** What was typed, apart from the page's nodes: enough to go on typing in other nodes that say the same. */
+export interface TypedText {
+  readonly changes: readonly TextRunChange[];
+  /** The selection, counted from the start of the opened run. */
+  readonly caret: TextOffsets;
+}
+
+/** `event`: the press that opened it, which places the caret; undefined when it is opened again on typed words. */
+export function openNativeText(match: TextMatch, space: TextSpace, event: MouseEvent | undefined, callbacks: NativeTextCallbacks, breaks?: CanvasTextBreaks) {
   const root = textEditorRoot(match);
   if (!root || match.nodes.map((node) => node.data).join('').length > 10_000) {
     return undefined;
@@ -41,6 +49,8 @@ export function openNativeText(match: TextMatch, space: TextSpace, event: MouseE
       }
     }
   };
+  // The page's own words, before anything below changes them for editing.
+  const page = space.runs.flat().map((node) => ({ node, data: node.data }));
   const heightBefore = root.getBoundingClientRect().height;
   installNativeTextStyle(root, breaks);
   root.setAttribute('contenteditable', 'true');
@@ -67,7 +77,11 @@ export function openNativeText(match: TextMatch, space: TextSpace, event: MouseE
     return undefined;
   }
   let closed = false;
-  const finish = (action: 'apply' | 'cancel') => {
+  // While a rendering is patched in, the page's own words stand where the typed ones were (`hold`).
+  let held: { readonly shown: readonly string[]; readonly intact: boolean } | undefined;
+  let selection: TextOffsets | undefined;
+  // `leave`: the page took these nodes over. Nothing is written into them: they hold its newer words.
+  const finish = (action: 'apply' | 'cancel' | 'leave') => {
     if (closed) {
       return;
     }
@@ -75,6 +89,13 @@ export function openNativeText(match: TextMatch, space: TextSpace, event: MouseE
     cleanup();
     stopPointer();
     clearNativeTextSelection(root);
+    if (action === 'leave') {
+      restoreAttributes();
+      release();
+      root.blur();
+      done({ changes: [], restored: false, keep: () => {} });
+      return;
+    }
     const changes = action === 'apply' ? buffer.changes() : [];
     // The original words come back first: the save is checked against them.
     const { restored, keep: keepTyped } = buffer.restore();
@@ -101,10 +122,61 @@ export function openNativeText(match: TextMatch, space: TextSpace, event: MouseE
   const { cleanup, pressed } = installNativeTextEvents({ root, space, buffer, finish, refused, breaks });
   const stopPointer = installInterceptedPointer(root, match.nodes);
   root.focus({ preventScroll: true });
-  placeTextCaret(space, event);
+  if (event) {
+    placeTextCaret(space, event);
+  }
   return {
     finish,
-    intact: buffer.intact,
+    /**
+     * Puts the page's own words back for the patch of a new rendering. The patch writes a text node only when it still
+     * says what the last rendering said, so typed words standing there would hide that somebody else changed that text.
+     */
+    hold: () => {
+      const intact = buffer.intact();
+      held = { shown: page.map(({ node }) => node.data), intact };
+      selection = runsSelection(space.runs);
+      if (intact) {
+        for (const { node, data } of page) {
+          node.data = data;
+        }
+      }
+    },
+    /** The typed words and the caret again, once the patch is in. False: these words are not the page's any more. */
+    resume: (): boolean => {
+      if (!held) {
+        return buffer.intact();
+      }
+      const { shown, intact } = held;
+      held = undefined;
+      if (!intact || page.some(({ node, data }) => !node.isConnected || node.data !== data)) {
+        return false;
+      }
+      for (const [position, { node }] of page.entries()) {
+        node.data = shown[position] ?? node.data;
+      }
+      if (!buffer.intact()) {
+        // The words stand, but not what is around them (a neighbour in the same paragraph): the page's own go back.
+        for (const { node, data } of page) {
+          node.data = data;
+        }
+        return false;
+      }
+      if (selection) {
+        selectRunsOffsets(space.runs, selection);
+        selection = undefined;
+      }
+      return true;
+    },
+    typed: (): TypedText => {
+      const changes = buffer.changes();
+      const start = buffer.primaryRange().start;
+      // The one held for a patch that failed comes first: writing the page's words moved the browser's own.
+      const at = selection ?? runsSelection(space.runs) ?? buffer.primaryRange();
+      return { changes, caret: { start: Math.max(at.start - start, 0), end: Math.max(at.end - start, 0) } };
+    },
+    retype: (typed: TypedText) => buffer.retype(typed.changes, typed.caret),
+    /** What the page rendered in a node of this editor, whatever has been typed there since. */
+    pageWords: (node: Text): string => page.find((entry) => entry.node === node)?.data ?? node.data,
     spread: buffer.spread,
     // Any words typed at all: a selection outside the opened text is offered
     // only before typing, since a press there saves that text alone.

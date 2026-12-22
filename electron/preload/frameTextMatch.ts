@@ -49,7 +49,11 @@ export function inCopy(copy: CanvasTextCopy | undefined, element: Element): bool
   return roots.findIndex((root) => root.contains(element)) === copy.index;
 }
 
-export function matchCanvasText(target: CanvasTextTarget, clicked: Element): TextMatch | undefined {
+/** What a text node says: its own words, or for text being typed in, the words the page rendered there. */
+export type WordsOf = (node: Text) => string;
+const ownWords: WordsOf = (node) => node.data;
+
+export function matchCanvasText(target: CanvasTextTarget, clicked: Element, wordsOf: WordsOf = ownWords): TextMatch | undefined {
   // Every element carrying the path around the click is on the click's own
   // ancestor chain, so they nest: a component that passes its slot on to a
   // wrapper (a Section's container) tags each level. The innermost one is the
@@ -67,13 +71,13 @@ export function matchCanvasText(target: CanvasTextTarget, clicked: Element): Tex
     ancestor = ancestor.parentElement ?? undefined;
   }
   if (target.segment !== undefined) {
-    return segmentMatch(parent, target, target.segment);
+    return segmentMatch(parent, target, target.segment, wordsOf);
   }
   const mapped = (runsOf(target.path) ?? []).filter((run) => run.length > 0 && run.every((node) => node.isConnected && parent.contains(node)));
   const exact = mapped.filter((run) => run.every((node) => node instanceof Text));
   if (exact.length === 1) {
     const nodes = exact[0]?.filter((node): node is Text => node instanceof Text) ?? [];
-    if (sameText(nodes, target.value)) {
+    if (sameText(nodes, target.value, wordsOf)) {
       return { nodes, element: parent };
     }
   }
@@ -86,7 +90,7 @@ export function matchCanvasText(target: CanvasTextTarget, clicked: Element): Tex
   // started at the instance's outermost element.
   let scope: Element | undefined = clicked;
   for (let depth = 0; scope && depth < 32; depth++) {
-    const matches = textGroups(scope, target).filter((nodes) => sameText(nodes, target.value));
+    const matches = textGroups(scope, target).filter((nodes) => sameText(nodes, target.value, wordsOf));
     if (matches.length === 1 && matches[0]) {
       return { nodes: matches[0], element: scope };
     }
@@ -112,14 +116,14 @@ export function matchCanvasText(target: CanvasTextTarget, clicked: Element): Tex
 // its template's whitespace in the same element: the canvas markers kept those apart as text nodes of their own, and
 // stay apart once the markers are gone. The prop's positions then start after them, so each count of leading blank
 // nodes is tried, the most first, down to none (HTML that itself begins with a blank run before a tag).
-function segmentMatch(parent: Element, target: CanvasTextTarget, segment: number): TextMatch | undefined {
+function segmentMatch(parent: Element, target: CanvasTextTarget, segment: number, wordsOf: WordsOf): TextMatch | undefined {
   const walker = document.createTreeWalker(parent, NodeFilter.SHOW_TEXT);
   const texts: Text[] = [];
   let leading = 0;
   let node = walker.nextNode();
   for (let index = 0; node && index < SEGMENT_NODES_MAX && texts.length <= segment + leading; index++) {
     if (node instanceof Text) {
-      if (leading === texts.length && leading < PADDING_NODES_MAX && node.data.trim() === '') {
+      if (leading === texts.length && leading < PADDING_NODES_MAX && wordsOf(node).trim() === '') {
         leading++;
       }
       texts.push(node);
@@ -129,7 +133,7 @@ function segmentMatch(parent: Element, target: CanvasTextTarget, segment: number
   assert(leading <= PADDING_NODES_MAX, 'The blank nodes skipped stay within their bound');
   for (let skipped = leading; skipped >= 0; skipped--) {
     const found = texts[segment + skipped];
-    if (found !== undefined && sameText([found], target.value)) {
+    if (found !== undefined && sameText([found], target.value, wordsOf)) {
       return { nodes: [found], element: parent };
     }
   }
@@ -218,8 +222,8 @@ function textBoundaryOf(element: Element, target: CanvasTextTarget): TextBoundar
   return paths.length > 0 ? 'component' : 'transparent';
 }
 
-function sameText(nodes: readonly Text[], expected: string): boolean {
-  const actual = nodes.map((node) => node.data).join('');
+function sameText(nodes: readonly Text[], expected: string, wordsOf: WordsOf): boolean {
+  const actual = nodes.map(wordsOf).join('');
   // HTML collapses ASCII whitespace, but NBSP and other meaningful characters remain exact.
   const normalize = (value: string) => value.replace(/[\t\r\n ]+/g, ' ').trim();
   return normalize(actual) === normalize(expected);

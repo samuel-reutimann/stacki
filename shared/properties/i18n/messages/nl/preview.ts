@@ -161,6 +161,7 @@ export const messages = {
   'preview.spacing.collapsedPrevious': 'Marge klapt samen met het vorige element',
   'preview.text.cannotFormat': 'Deze tekst kan hier niet worden opgemaakt. Gebruik het veld Inhoud in Instellingen.',
   'preview.text.pageChanged': 'De pagina is tijdens het bewerken gewijzigd. De tekst is niet opgeslagen; selecteer hem opnieuw.',
+  'preview.text.copyTyped': 'Mijn tekst kopiëren',
   'preview.text.selectionReaches': 'Deze selectie bevat tekst die niet samen met de rest kan worden gewijzigd.',
   'preview.text.source.blocked.ambiguous': '{path} staat meer dan eens in {file}.',
   'preview.text.source.blocked.call':

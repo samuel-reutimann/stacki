@@ -10,15 +10,25 @@ import {
 } from '../../shared/properties/canvasText';
 import { parseCanvasTextClose, parseCanvasTextFocus } from '../../shared/properties/canvasTextOverlay';
 import { canvasTextSourceMatches, pathsOf } from './frameRegions';
+import { createTextCarry, runInCatalog, type CarriedWords, type Carry } from './frameTextCarry';
 import { matchCanvasText, textRunsAround, type TextMatch, type TextRun } from './frameTextMatch';
-import { openNativeText, showTypedWords, type NativeTextResult } from './frameTextNative';
+import { openNativeText, showTypedWords, type NativeTextResult, type TypedText } from './frameTextNative';
 import { holdsInlineWords, openRichText, type RichTextKept, type RichTextPlace } from './frameRichText';
 import { receiveRichImage } from './frameRichImages';
 import { textEditorRoot, textSelection, type TextOffsets } from './frameTextSelection';
 
-interface ActiveText {
+// The texts an open editor holds, as one catalog names them. Another catalog names them anew (`renew`).
+interface TextBinding {
   readonly catalog: CanvasTextCatalog;
+  readonly runs: readonly TextRun[];
+  /** The run that was double clicked. */
+  readonly opened: TextRun;
+}
+
+interface ActiveText {
+  readonly binding: TextBinding;
   readonly editor: NonNullable<ReturnType<typeof openNativeText>>;
+  readonly selection: ReturnType<typeof reportTextSelection>;
 }
 
 // How long after an editor opens the page's own movement (a scroll or resize the open itself caused: layout settling,
@@ -39,6 +49,159 @@ export function createCanvasTextSession(post: (message: unknown) => void) {
     rich?.finish(action);
     active?.editor.finish(action);
   };
+  // Typed words that cannot be saved are given to the editor with the refusal, so they can be copied from there.
+  const refuse = (words: readonly CarriedWords[]) => {
+    assert(words.length > 0, 'Only typed words are refused');
+    post({
+      type: 'avb:text-refused',
+      // i18n-ignore: the English fallback beside the stable `reason` code, which the editor words in the person's language (useCanvasText); a frame older than the editor sends only this text.
+      message: 'The page changed while editing. The text was not saved; select it again.',
+      reason: 'page-changed',
+      unsaved: words.map(({ value }) => canvasTextWithoutLineEnds(value)).join('\n'),
+    });
+  };
+  const carry = createTextCarry({
+    found: (carried, runs) => {
+      const current = catalog;
+      assert(current !== undefined, 'Carried words are found in a catalog');
+      if (carried.end.kind === 'type' && !active && rich === undefined && typeOn(carried, runs)) {
+        return;
+      }
+      const words = runs.map((run, index) => ({ run, value: carried.words[index]?.value ?? run.target.value }));
+      postTextSave(current.session, words, post);
+      showCarried(words);
+      post({ type: 'avb:text-inactive', session: current.session });
+    },
+    lost: refuse,
+  });
+  // The catalog, once it is of the rendering on show: before that its paths may name other elements. The empty one the
+  // host sends between two is of neither.
+  const settled = () => (catalog && catalog.targets.length > 0 && canvasTextSourceMatches(catalog.file, catalog.checksum) ? catalog : undefined);
+  // Somebody else's save made another catalog. An open editor goes on under it when its texts still say what they said.
+  const renew = () => {
+    const next = settled();
+    if (!next) {
+      return;
+    }
+    if (active && active.binding.catalog !== next) {
+      const { binding, editor, selection } = active;
+      const runs = binding.runs.map((run) => runInCatalog(next, run, editor.pageWords));
+      const found = runs.filter((run): run is TextRun => run !== undefined);
+      const opened = runs[binding.runs.indexOf(binding.opened)];
+      if (opened && found.length === runs.length) {
+        const known = binding.catalog.session === next.session && binding.opened.target.key === opened.target.key;
+        active = { binding: { catalog: next, runs: found, opened }, editor, selection };
+        typing = { key: opened.target.key, element: opened.match.element };
+        if (!known) {
+          announce(active);
+        }
+      }
+    }
+    carry.settle(next);
+  };
+  // Said when an editor opens, and again under each catalog that renews it: the host's cues belong to its own session.
+  const announce = ({ binding, editor, selection }: ActiveText) => {
+    const { session } = binding.catalog;
+    const { key } = binding.opened.target;
+    const box = binding.opened.match.element.getBoundingClientRect();
+    post({ type: 'avb:text-active', session, key, rect: { x: box.left, y: box.top, w: box.width, h: box.height } });
+    const typed = editor.typed().changes.find(({ run }) => binding.runs[run] === binding.opened);
+    if (typed) {
+      post({ type: 'avb:text-draft', session, key, value: canvasTextWithoutLineEnds(typed.value) });
+    }
+    selection.again();
+  };
+  // The page took the edited nodes away. Typed words go on in the nodes it drew instead; with none typed there is
+  // nothing to lose, and the editor closes.
+  const moveOn = ({ binding, editor }: ActiveText) => {
+    const typed = editor.typed();
+    editor.finish('leave');
+    const words = carriedWords(binding.runs, typed.changes);
+    if (words.length > 0) {
+      carry.hold({ words, wordsOf: (node) => node.data, end: { kind: 'type', opened: binding.opened, caret: typed.caret } });
+      renew();
+    }
+  };
+  const typeOn = (carried: Carry, runs: readonly TextRun[]): boolean => {
+    const current = catalog;
+    if (carried.end.kind !== 'type' || !current) {
+      return false;
+    }
+    const opened = runInCatalog(current, carried.end.opened, carried.wordsOf);
+    const all = opened ? textRunsAround(current, opened) : [];
+    const changes = runs.map((run, index) => ({
+      run: all.findIndex(({ target }) => target.key === run.target.key),
+      value: carried.words[index]?.value ?? run.target.value,
+    }));
+    if (!opened || changes.some(({ run }) => run < 0)) {
+      return false;
+    }
+    return openPlain({ catalog: current, runs: all, opened }, { typed: { changes, caret: carried.end.caret } });
+  };
+  // `from`: the press that opened the text, or the words typed in it before the page changed.
+  const openPlain = (binding: TextBinding, from: { readonly event: MouseEvent } | { readonly typed: TypedText }): boolean => {
+    const { runs, opened } = binding;
+    const space = { runs: runs.map((run) => run.match.nodes), primary: runs.indexOf(opened) };
+    const bound = () => active?.binding ?? binding;
+    const editor = openNativeText(
+      opened.match,
+      space,
+      'event' in from ? from.event : undefined,
+      {
+        changed: (value) => {
+          const now = bound();
+          post({ type: 'avb:text-draft', session: now.catalog.session, key: now.opened.target.key, value: canvasTextWithoutLineEnds(value) });
+        },
+        refused: () =>
+          // i18n-ignore: the English fallback beside the stable `reason` code, which the editor words in the person's language (useCanvasText); a frame older than the editor sends only this text.
+          post({ type: 'avb:text-refused', message: 'This selection reaches text that cannot be changed along with it.', reason: 'selection-reaches' }),
+        done: (result) => {
+          const now = bound();
+          active?.selection.stop();
+          active = undefined;
+          // Save precedes inactive so the panel can retain its draft until the
+          // source acknowledges it, without flashing the old text on blur.
+          commit(now, result);
+          post({ type: 'avb:text-inactive', session: now.catalog.session });
+        },
+      },
+      opened.target.breaks,
+    );
+    if (!editor) {
+      return false;
+    }
+    openedAtMs = performance.now();
+    const root = textEditorRoot(opened.match);
+    active = { binding, editor, selection: reportTextSelection({ bound, root, editor }, post) };
+    typing = { key: opened.target.key, element: opened.match.element };
+    announce(active);
+    if ('typed' in from) {
+      editor.retype(from.typed);
+    }
+    return true;
+  };
+  const commit = (binding: TextBinding, result: NativeTextResult) => {
+    const words = carriedWords(binding.runs, result.changes);
+    if (words.length === 0) {
+      return;
+    }
+    // A newer catalog, or a rendering whose catalog is still on its way: the words are saved under that one.
+    if (result.restored && (catalog !== binding.catalog || !canvasTextSourceMatches(binding.catalog.file, binding.catalog.checksum))) {
+      const page = new Map(binding.runs.flatMap(({ match }) => match.nodes).map((node) => [node, node.data]));
+      showCommitted(binding, words, result);
+      const shown = new Map(Array.from(page.keys(), (node) => [node, node.data]));
+      // A node still showing the typed words stands for what the page rendered in it.
+      carry.hold({ words, wordsOf: (node) => (node.data === shown.get(node) ? (page.get(node) ?? node.data) : node.data), end: { kind: 'save' } });
+      renew();
+      return;
+    }
+    if (!result.restored || !words.every(({ run }) => matchCanvasText(run.target, run.match.element))) {
+      refuse(words);
+      return;
+    }
+    postTextSave(binding.catalog.session, words, post);
+    showCommitted(binding, words, result);
+  };
   return {
     catalog: () => catalog,
     focus: () => focus, // The selected node's page path.
@@ -46,7 +209,10 @@ export function createCanvasTextSession(post: (message: unknown) => void) {
     editing: () => (active ? typing?.key : undefined),
     editingElement: () => (active ? typing?.element : undefined),
     contains: (event: MouseEvent) => (rich ? rich.contains(event) : (active?.editor.contains(event) ?? false)),
-    dismiss: () => finish('apply'),
+    dismiss: () => {
+      finish('apply');
+      carry.leave();
+    },
     // A scroll or resize ends the plain text edit, unless it is the open's own settling. The block editor stays: its
     // own typing moves the page (Enter near the bottom scrolls to the caret, a new block grows the frame), so only its
     // `+` is placed again.
@@ -60,10 +226,34 @@ export function createCanvasTextSession(post: (message: unknown) => void) {
         finish('apply');
       }
     },
+    // Before a new rendering is patched in: the page's own words stand in the nodes for as long as that takes.
+    hold: () => active?.editor.hold(),
+    // After it, or after a change the canvas shows ahead of one.
     reconcile: () => {
-      if (active && stale(active)) {
-        finish('cancel');
+      const edited = active;
+      if (!edited) {
+        return;
       }
+      if (edited.editor.resume()) {
+        // The new rendering may move the page as it settles, as opening the editor may.
+        openedAtMs = performance.now();
+      } else {
+        moveOn(edited);
+      }
+    },
+    // The person left the page's window: nothing takes the caret back there.
+    away: () => carry.leave(),
+    // A rendering's source is known.
+    rendered: renew,
+    // The document goes (a reload the patch asked for): words still being typed are said to be unsaved.
+    leaving: () => {
+      const edited = active;
+      const words = edited ? carriedWords(edited.binding.runs, edited.editor.typed().changes) : [];
+      edited?.editor.finish('cancel');
+      if (words.length > 0) {
+        refuse(words);
+      }
+      carry.drop();
     },
     receive: (input: unknown) => {
       // A pasted image's answer reaches whichever editor waits for it, one already closed too.
@@ -99,7 +289,7 @@ export function createCanvasTextSession(post: (message: unknown) => void) {
         return;
       }
       if (request.kind === 'close') {
-        if (active?.catalog.session === request.value.session) {
+        if (active?.binding.catalog.session === request.value.session) {
           finish(request.value.action);
         }
         return;
@@ -107,14 +297,22 @@ export function createCanvasTextSession(post: (message: unknown) => void) {
       // Rich text being typed outlives a catalog the host rebuilt for the same file (a rescan, a settings read): its blocks
       // are saved whole, by the instance, under whatever session is current when it finishes.
       const richGoesOn = rich !== undefined && catalog?.file === request.value.file;
-      if (catalog?.session !== request.value.session && !richGoesOn) {
+      if (catalog !== undefined && catalog.file !== request.value.file) {
+        // Another file is open: these words have no place in it.
+        const edited = active;
+        const words = edited ? carriedWords(edited.binding.runs, edited.editor.typed().changes) : [];
         finish('cancel');
+        if (words.length > 0) {
+          refuse(words);
+        }
+        carry.drop();
       }
       const renewed = richGoesOn && catalog?.session !== request.value.session;
       catalog = request.value;
       if (renewed) {
         rich?.announce();
       }
+      renew();
     },
     open: (target: CanvasTextTarget, match: TextMatch, event: MouseEvent) => {
       finish('apply');
@@ -162,37 +360,7 @@ export function createCanvasTextSession(post: (message: unknown) => void) {
         }
       }
       const opened = { target, match };
-      const runs = textRunsAround(current, opened);
-      const space = { runs: runs.map((run) => run.match.nodes), primary: runs.indexOf(opened) };
-      let stopSelection = () => {};
-      const editor = openNativeText(
-        match,
-        space,
-        event,
-        {
-          changed: (value) => post({ type: 'avb:text-draft', session: current.session, key: target.key, value: canvasTextWithoutLineEnds(value) }),
-          refused: () =>
-            // i18n-ignore: the English fallback beside the stable `reason` code, which the editor words in the person's language (useCanvasText); a frame older than the editor sends only this text.
-            post({ type: 'avb:text-refused', message: 'This selection reaches text that cannot be changed along with it.', reason: 'selection-reaches' }),
-          done: (result) => {
-            active = undefined;
-            stopSelection();
-            // Save precedes inactive so the panel can retain its draft until the
-            // source acknowledges it, without flashing the old text on blur.
-            commitCanvasText({ catalog: current, runs }, result, post);
-            post({ type: 'avb:text-inactive', session: current.session });
-          },
-        },
-        target.breaks,
-      );
-      if (editor) {
-        openedAtMs = performance.now();
-        active = { catalog: current, editor };
-        typing = { key: target.key, element: match.element };
-        stopSelection = reportTextSelection({ catalog: current, opened, root: textEditorRoot(match), editor }, post);
-        const box = match.element.getBoundingClientRect();
-        post({ type: 'avb:text-active', session: current.session, key: target.key, rect: { x: box.left, y: box.top, w: box.width, h: box.height } });
-      } else {
+      if (!openPlain({ catalog: current, runs: textRunsAround(current, opened), opened }, { event })) {
         // i18n-ignore: the English fallback beside the stable `reason` code, which the editor words in the person's language (useCanvasText); a frame older than the editor sends only this text.
         post({ type: 'avb:text-refused', message: 'This text cannot be edited safely.', reason: 'unsafe' });
       }
@@ -291,14 +459,6 @@ function canvasEditingPlace(target: CanvasTextTarget, match: TextMatch): RichTex
   return container !== undefined && holdsInlineWords(container) ? { kind: 'line', container } : undefined;
 }
 
-// An open editor whose text the page replaced, or whose source moved on.
-function stale(active: ActiveText): boolean {
-  if (!active.editor.intact()) {
-    return true;
-  }
-  return !canvasTextSourceMatches(active.catalog.file, active.catalog.checksum);
-}
-
 // The selected words, as offsets into the text that holds them and a box,
 // whenever they change — so the host can offer formatting over them. Only a
 // change is posted: dragging a selection fires selectionchange on every pixel.
@@ -311,17 +471,17 @@ function stale(active: ActiveText): boolean {
 // saves the selected text alone, which would lose them.
 function reportTextSelection(
   context: {
-    readonly catalog: CanvasTextCatalog;
-    readonly opened: TextRun;
+    /** The texts as the catalog of the moment names them. */
+    readonly bound: () => TextBinding;
     readonly root: HTMLElement | undefined;
     readonly editor: { readonly spread: () => boolean; readonly edited: () => boolean };
   },
   post: (message: unknown) => void,
-): () => void {
-  const session = context.catalog.session;
+): { readonly stop: () => void; readonly again: () => void } {
   let last = '';
-  let lastKey = context.opened.target.key;
+  let lastKey = context.bound().opened.target.key;
   const report = () => {
+    const { session } = context.bound().catalog;
     const selection = window.getSelection();
     const held = selectedText(context);
     let range = undefined;
@@ -345,11 +505,22 @@ function reportTextSelection(
     }
   };
   document.addEventListener('selectionchange', report);
-  return () => {
-    document.removeEventListener('selectionchange', report);
-    if (last !== '' && last !== 'none') {
-      post({ type: 'avb:text-selection', session, key: lastKey });
-    }
+  return {
+    stop: () => {
+      document.removeEventListener('selectionchange', report);
+      if (last !== '' && last !== 'none') {
+        post({ type: 'avb:text-selection', session: context.bound().catalog.session, key: lastKey });
+      }
+    },
+    // Under another catalog: the words selected are said again, by the name they have there.
+    again: () => {
+      const said = last !== '' && last !== 'none';
+      lastKey = context.bound().opened.target.key;
+      last = '';
+      if (said) {
+        report();
+      }
+    },
   };
 }
 
@@ -363,7 +534,8 @@ interface SelectedText {
 // text first; otherwise another text inside the editor, found the way a
 // double click finds one, and only while nothing has been typed.
 function selectedText(context: Parameters<typeof reportTextSelection>[0]): SelectedText | undefined {
-  const { opened, editor } = context;
+  const { editor } = context;
+  const { opened, catalog } = context.bound();
   const own = textSelection(opened.match.nodes);
   if (own) {
     return editor.spread() ? undefined : { key: opened.target.key, nodes: opened.match.nodes, offsets: own };
@@ -376,7 +548,7 @@ function selectedText(context: Parameters<typeof reportTextSelection>[0]): Selec
   if (!(container instanceof Text) || !container.parentElement || !context.root?.contains(container)) {
     return undefined;
   }
-  const target = innerTextTarget(context.catalog, container);
+  const target = innerTextTarget(catalog, container);
   if (!target) {
     return undefined;
   }
@@ -411,50 +583,55 @@ function innerTextTarget(catalog: CanvasTextCatalog, node: Text): TextRun | unde
   return undefined;
 }
 
-function commitCanvasText(
-  entry: {
-    readonly catalog: CanvasTextCatalog;
-    readonly runs: readonly TextRun[];
-  },
-  result: NativeTextResult,
-  post: (message: unknown) => void,
-) {
-  const edits = result.changes.flatMap(({ run, value: typed }) => {
-    const entryRun = entry.runs[run];
-    assert(entryRun !== undefined, 'A changed run is one of the editor runs');
-    const value = canvasTextWithoutLineEnds(typed);
-    return value === entryRun.target.value ? [] : [{ run: entryRun, value }];
+// The texts whose words changed, with what was typed. A change that is only an empty line's held-open space is none.
+function carriedWords(runs: readonly TextRun[], changes: NativeTextResult['changes']): readonly CarriedWords[] {
+  return changes.flatMap(({ run, value }) => {
+    const changed = runs[run];
+    assert(changed !== undefined, 'A changed run is one of the editor runs');
+    return canvasTextWithoutLineEnds(value) === changed.target.value ? [] : [{ run: changed, value }];
   });
-  const [first, ...also] = edits;
-  if (!first) {
-    return;
-  }
-  const unchanged = edits.every(({ run }) => matchCanvasText(run.target, run.match.element));
-  if (!result.restored || !unchanged || !canvasTextSourceMatches(entry.catalog.file, entry.catalog.checksum)) {
-    post({
-      type: 'avb:text-refused',
-      // i18n-ignore: the English fallback beside the stable `reason` code, which the editor words in the person's language (useCanvasText); a frame older than the editor sends only this text.
-      message: 'The page changed while editing. The text was not saved; select it again.',
-      reason: 'page-changed',
-    });
-    return;
-  }
-  // One message for every run: they are one edit, and must land or fail together.
-  post({
-    type: 'avb:text-save',
-    session: entry.catalog.session,
-    key: first.run.target.key,
-    value: first.value,
-    ...(also.length ? { also: also.map(({ run, value }) => ({ key: run.target.key, value })) } : {}),
-  });
-  // Until the preview renders the saved source, the page keeps showing what was typed; except typed line breaks, which
-  // the save writes as markup: the rendered `<br>` and its words arrive as new nodes, beside which kept words would
-  // show twice.
-  if (!edits.some(({ run, value }) => run.target.breaks !== undefined && value.includes('\n'))) {
+}
+
+// One message for every run: they are one edit, and must land or fail together.
+function postTextSave(session: string, words: readonly CarriedWords[], post: (message: unknown) => void): void {
+  const [first, ...also] = words.map(({ run, value }) => ({ key: run.target.key, value: canvasTextWithoutLineEnds(value) }));
+  assert(first !== undefined, 'A save holds typed words');
+  post({ type: 'avb:text-save', session, ...first, ...(also.length ? { also } : {}) });
+}
+
+// Typed line breaks are saved as markup: the rendered `<br>` and its words arrive as new nodes, beside which kept words
+// would show twice. Any other words the page keeps showing as typed until the preview renders the saved source.
+function showsAsTyped(words: readonly CarriedWords[]): boolean {
+  return !words.some(({ run, value }) => run.target.breaks !== undefined && canvasTextWithoutLineEnds(value).includes('\n'));
+}
+
+function showCommitted(binding: TextBinding, words: readonly CarriedWords[], result: NativeTextResult): void {
+  if (showsAsTyped(words)) {
     showTypedWords(
-      entry.runs.flatMap((run) => run.match.nodes),
+      binding.runs.flatMap((run) => run.match.nodes),
       result.keep,
     );
+  }
+}
+
+// The rendering the words waited for took them back; they show again until their own.
+function showCarried(words: readonly CarriedWords[]): void {
+  if (!showsAsTyped(words)) {
+    return;
+  }
+  for (const { run, value } of words) {
+    const { nodes } = run.match;
+    const [first, ...rest] = nodes;
+    // Still showing them: the rendering was there already, and only its catalog was awaited.
+    if (first === undefined || nodes.map((node) => node.data).join('') === value) {
+      continue;
+    }
+    showTypedWords(nodes, () => {
+      first.data = value;
+      for (const node of rest) {
+        node.data = '';
+      }
+    });
   }
 }
 
