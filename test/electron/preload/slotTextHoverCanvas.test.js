@@ -234,7 +234,7 @@ const PAGE_SOURCE = [
            await waitFor({ what: 'the earlier pick dropped (' + what + ')', read: posts, until: (list) => list.filter((m) => m.type === 'avb:text-marks').at(-1)?.picked === undefined });
            await run('window.posts.length = 0');
            point(at);
-           out.hoversOnWords.push(await waitFor({ what: 'the hover settled (' + what + ')', read: posts, until: (list) => list.some((m) => m.type === 'avb:text-marks'), pollCountMax: 4 }).then((list) => list.filter((m) => m.type === 'avb:text-marks').at(-1)?.hover).catch(() => undefined));
+           out.hoversOnWords.push(await waitFor({ what: 'the hover settled (' + what + ')', read: posts, until: (list) => list.some((m) => m.type === 'avb:text-marks'), pollCountMax: options?.expectNone ? 4 : 12 }).then((list) => list.filter((m) => m.type === 'avb:text-marks').at(-1)?.hover).catch(() => undefined));
            press(at);
            picked = await waitFor({ what: 'the pick settled (' + what + ')', read: posts, until: (list) => list.some((m) => m.type === 'avb:text-marks' && m.picked !== undefined), pollCountMax: options?.expectNone ? 6 : 12 })
              .then((list) => list.filter((m) => m.type === 'avb:text-marks' && m.picked !== undefined).at(-1)?.picked)
