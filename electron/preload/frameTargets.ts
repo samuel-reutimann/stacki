@@ -18,7 +18,7 @@ import {
   regions,
   renderToken,
   runsOf,
-  setRenderListener,
+  onRenderKnown,
   taggedAncestor,
 } from './frameRegions';
 import { rectsForPath, thinAt } from './frameMeasure';
@@ -359,7 +359,7 @@ export const startOutlines = () => {
   };
   // Once the new rendering's token is known, a pointer resting on the page is
   // over something new: say so with that token.
-  setRenderListener(rehover);
+  onRenderKnown(rehover);
   document.addEventListener('avb:morphed', remap);
   document.addEventListener('astro:after-swap', remap);
   collectRegions();

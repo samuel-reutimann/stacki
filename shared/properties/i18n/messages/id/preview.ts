@@ -160,6 +160,7 @@ export const messages = {
   'preview.spacing.collapsedPrevious': 'Margin menyatu dengan elemen sebelumnya',
   'preview.text.cannotFormat': 'Teks ini tidak dapat diformat di sini. Gunakan kolom Konten di Pengaturan.',
   'preview.text.pageChanged': 'Halaman berubah saat menyunting. Teks tidak tersimpan; pilih lagi.',
+  'preview.text.copyTyped': 'Salin teks saya',
   'preview.text.selectionReaches': 'Pilihan ini mencakup teks yang tidak dapat diubah bersamanya.',
   'preview.text.source.blocked.ambiguous': '{path} ditulis lebih dari sekali di {file}.',
   'preview.text.source.blocked.call': 'Teks ini dikembalikan oleh {name}() di {file}, yang tidak dapat diikuti editor hingga satu string: sunting di sana.',

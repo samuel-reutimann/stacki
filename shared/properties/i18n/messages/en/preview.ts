@@ -158,6 +158,7 @@ export const messages = {
   'preview.spacing.collapsedPrevious': 'Margin collapses with the previous element',
   'preview.text.cannotFormat': 'This text can’t be formatted here. Use the Content field in Settings.',
   'preview.text.pageChanged': 'The page changed while editing. The text was not saved; select it again.',
+  'preview.text.copyTyped': 'Copy my text',
   'preview.text.selectionReaches': 'This selection reaches text that cannot be changed along with it.',
   'preview.text.source.blocked.ambiguous': '{path} is written more than once in {file}.',
   'preview.text.source.blocked.call': 'This text is returned by {name}() in {file}, which the editor cannot follow to one string: edit it there.',

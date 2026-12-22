@@ -160,6 +160,7 @@ export const messages = {
   'preview.spacing.collapsedPrevious': "La marge fusionne avec celle de l'élément précédent",
   'preview.text.cannotFormat': 'Ce texte ne peut pas être mis en forme ici. Utilisez le champ Contenu dans les réglages.',
   'preview.text.pageChanged': 'La page a changé pendant la modification. Le texte n’a pas été enregistré ; sélectionnez-le à nouveau.',
+  'preview.text.copyTyped': 'Copier mon texte',
   'preview.text.selectionReaches': 'Cette sélection touche du texte qui ne peut pas être modifié avec elle.',
   'preview.text.source.blocked.ambiguous': '{path} est écrit plusieurs fois dans {file}.',
   'preview.text.source.blocked.call':
