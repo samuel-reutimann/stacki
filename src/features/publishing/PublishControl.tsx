@@ -41,10 +41,15 @@ export function PublishControl({
   action = 'publish',
 }: Props) {
   const translate = useTranslate();
-  const { open, setOpen, settings, checking, run, openSettings, closeSettings } = usePublishMenu(projectPath, publish, settingsClosed, refreshAvailability);
+  const { open, setOpen, settings, checking, run, openSettings, closeSettings } = usePublishMenu(projectPath, action, {
+    publish,
+    settingsClosed,
+    refreshAvailability,
+  });
   const configuration = usePublishConfiguration(projectPath, { open, settings, checking });
   const destinations = useDestinationConfiguration(projectPath, { open, settings, checking });
-  const defaultTarget = 'config' in configuration ? publishDefaultTarget(configuration.config) : 'all';
+  // Webroids customization: a review only ever goes to GitHub, so where the site is hosted says nothing about it.
+  const defaultTarget = action === 'review' ? 'github' : 'config' in configuration ? publishDefaultTarget(configuration.config) : 'all';
   const availability = configuredPublishAvailability(checkedAvailability, configuration);
   const provider = 'config' in configuration ? configuration.config.hosting.provider : 'none';
   const repositoryURL = usePublishRepositoryURL(projectPath, availability);
@@ -100,9 +105,16 @@ export function PublishControl({
 
 function usePublishMenu(
   projectPath: string,
-  publish: Props['publish'],
-  settingsClosed: Props['settingsClosed'],
-  refreshAvailability: Props['refreshAvailability'],
+  action: PublishAction,
+  {
+    publish,
+    settingsClosed,
+    refreshAvailability,
+  }: {
+    readonly publish: Props['publish'];
+    readonly settingsClosed: Props['settingsClosed'];
+    readonly refreshAvailability: Props['refreshAvailability'];
+  },
 ) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -120,6 +132,12 @@ function usePublishMenu(
   const { settings, setSettings, checking, prepare } = usePublishSetup(projectPath, publish);
   const run = (target: PublishChoice) => {
     setOpen(false);
+    if (action === 'review') {
+      // Webroids customization: the publish settings are the publisher's. A project without any saved ones must not open
+      // them for a role that can only send for review.
+      publish('github');
+      return;
+    }
     void prepare(target);
   };
   const openSettings = () => {
