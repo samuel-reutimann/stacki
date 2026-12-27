@@ -216,8 +216,10 @@ interface TypedWords {
  * says what the last rendering said, so words the render did not repeat exactly (a component
  * that reshapes them, a refused save) stayed on the canvas, and no later edit could replace
  * them: only a refresh did.
+ *
+ * Returns how to take them back at once, for a save that turns out not to happen.
  */
-export function showTypedWords(nodes: readonly Text[], write: () => void): void {
+export function showTypedWords(nodes: readonly Text[], write: () => void): () => void {
   // Read before the words change: which source the page shows now.
   let shownFrom = sourceStamps(document);
   const rendered = nodes.map((node) => node.data);
@@ -227,11 +229,11 @@ export function showTypedWords(nodes: readonly Text[], write: () => void): void 
     return before === undefined || before === node.data ? [] : [{ node, rendered: before, typed: node.data }];
   });
   if (words.length === 0) {
-    return;
+    return () => {};
   }
   if (typedPending >= TYPED_PENDING_MAX) {
     takeWordsBack(words);
-    return;
+    return () => {};
   }
   typedPending += 1;
   const waiting = new AbortController();
@@ -244,8 +246,11 @@ export function showTypedWords(nodes: readonly Text[], write: () => void): void 
     assert(typedPending >= 0, 'showTypedWords: each guess ends once');
   };
   const drop = () => {
-    takeWordsBack(words);
-    end();
+    // A rendering may have ended the guess already: its words are the page's.
+    if (!waiting.signal.aborted) {
+      takeWordsBack(words);
+      end();
+    }
   };
   const timer = setTimeout(drop, TYPED_HOLD_MS_MAX);
   document.addEventListener(
@@ -281,6 +286,7 @@ export function showTypedWords(nodes: readonly Text[], write: () => void): void 
     },
     listen,
   );
+  return drop;
 }
 
 // Only a node still holding what the guess left there, or found there, is written.

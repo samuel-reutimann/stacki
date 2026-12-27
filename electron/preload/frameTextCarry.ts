@@ -4,6 +4,8 @@
 //
 // Why a text is found by its words and not by its path alone: a path is an index, so an element added above moves it
 // onto another text. Words that stand in the same nodes are the same text; anywhere else, only one text may say them.
+// Where several texts say the same, one of them coming or going leaves neither words nor nodes to tell them apart by (the
+// patch may keep the nodes of a removed card for its twin): then nothing is saved, unless the text has kept its place.
 
 import type { CanvasTextCatalog, CanvasTextTarget } from '../../shared/properties/canvasText';
 import { assert } from '../../shared/core/assert';
@@ -17,10 +19,16 @@ export interface CarriedWords {
   readonly value: string;
 }
 
-/** `save`: the person has left the text. `type`: they are still typing in it, with the caret there. */
-export type CarryEnd = { readonly kind: 'save' } | { readonly kind: 'type'; readonly opened: TextRun; readonly caret: TextOffsets };
+/**
+ * `save`: the person has left the text; `takeBack` puts the page's own words where it shows the typed ones meanwhile.
+ * `type`: they are still typing in it, with the caret there.
+ */
+export type CarryEnd =
+  { readonly kind: 'save'; readonly takeBack: () => void } | { readonly kind: 'type'; readonly opened: TextRun; readonly caret: TextOffsets };
 
 export interface Carry {
+  /** The catalog the words were typed under. */
+  readonly catalog: CanvasTextCatalog;
   readonly words: readonly CarriedWords[];
   readonly end: CarryEnd;
   readonly wordsOf: WordsOf;
@@ -31,11 +39,11 @@ export const CARRY_MS_MAX = 20_000;
 /** Text from data, a prop or a CMS entry is traced after the page's own text is listed, so it may come a little later. */
 export const CARRY_TRACE_MS_MAX = 3_000;
 
-/** The text of `catalog` that `run` is, or undefined when no text, or more than one, could be it. */
-export function runInCatalog(catalog: CanvasTextCatalog, run: TextRun, wordsOf: WordsOf): TextRun | undefined {
+/** The text of `next` that `run`, a text of `before`, is; undefined when no text, or more than one, could be it. */
+export function runInCatalog(before: CanvasTextCatalog, next: CanvasTextCatalog, run: TextRun, wordsOf: WordsOf): TextRun | undefined {
   const { nodes } = run.match;
   assert(nodes.length > 0, 'runInCatalog: a run has words');
-  const same = catalog.targets.filter((target) => saysTheSame(target, run.target));
+  const same = textsThatMayBe(before, next, run.target);
   const element = nodes[0]?.parentElement ?? undefined;
   if (element && nodes.every((node) => node.isConnected)) {
     for (const target of same) {
@@ -59,6 +67,42 @@ export function runInCatalog(catalog: CanvasTextCatalog, run: TextRun, wordsOf: 
   return undefined;
 }
 
+// The texts of `next` that say what `text` said. With as many of them as before, all are still there. With more or fewer,
+// `text` may be the one that went, or its twin the one that came: only the text in its old place is it, and only on a page
+// where nothing else moved.
+function textsThatMayBe(before: CanvasTextCatalog, next: CanvasTextCatalog, text: CanvasTextTarget): readonly CanvasTextTarget[] {
+  const same = next.targets.filter((target) => saysTheSame(target, text));
+  const count = before.targets.filter((target) => saysTheSame(target, text)).length;
+  if (same.length === count) {
+    return same;
+  }
+  const place = placeOf(text);
+  if (before.targets.filter((target) => placeOf(target) === place).length !== 1) {
+    return [];
+  }
+  return before.checksum === next.checksum || onlyTwinsChanged(before, next, text) ? same.filter((target) => placeOf(target) === place) : [];
+}
+
+// Every text of the same sort is where it was and says what it said, but for twins of `text` that say something else now,
+// or texts that have become one. Traced texts are not compared with the page's own: they are listed later.
+function onlyTwinsChanged(before: CanvasTextCatalog, next: CanvasTextCatalog, text: CanvasTextTarget): boolean {
+  const was = before.targets.filter((target) => target.literal === text.literal);
+  const is = next.targets.filter((target) => target.literal === text.literal);
+  return (
+    was.length === is.length &&
+    was.every((target, index) => {
+      const now = is[index];
+      if (now === undefined || placeOf(now) !== placeOf(target)) {
+        return false;
+      }
+      return now.value === target.value || saysTheSame(target, text) || saysTheSame(now, text);
+    })
+  );
+}
+
+const placeOf = ({ path, parent, scope, segment, copy }: CanvasTextTarget): string =>
+  JSON.stringify([path, parent, scope, segment, copy?.path, copy?.index, copy?.of]);
+
 // The same words from the same sort of source: words that became a shared value meanwhile are not this text any more.
 function saysTheSame(target: CanvasTextTarget, before: CanvasTextTarget): boolean {
   return target.value === before.value && target.kind === before.kind && target.from === before.from && target.literal === before.literal;
@@ -68,10 +112,7 @@ function saysTheSame(target: CanvasTextTarget, before: CanvasTextTarget): boolea
  * Holds one set of typed words at a time until `settle` finds their text. `found` gets the texts in the order of the
  * words; `lost` gets words whose text is not there any more, or that waited out their bound.
  */
-export function createTextCarry(callbacks: {
-  readonly found: (carry: Carry, runs: readonly TextRun[]) => void;
-  readonly lost: (words: readonly CarriedWords[]) => void;
-}) {
+export function createTextCarry(callbacks: { readonly found: (carry: Carry, runs: readonly TextRun[]) => void; readonly lost: (carry: Carry) => void }) {
   let current: Carry | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let tracing = false;
@@ -85,7 +126,7 @@ export function createTextCarry(callbacks: {
   const drop = () => {
     const taken = take();
     if (taken) {
-      callbacks.lost(taken.words);
+      callbacks.lost(taken);
     }
   };
   return {
@@ -99,8 +140,9 @@ export function createTextCarry(callbacks: {
     },
     /** The person went elsewhere: what they typed is saved, and no editor opens under them again. */
     leave: () => {
-      if (current) {
-        current = { ...current, end: { kind: 'save' } };
+      if (current?.end.kind === 'type') {
+        // The nodes hold the page's own words since its rendering took them over.
+        current = { ...current, end: { kind: 'save', takeBack: () => {} } };
       }
     },
     /** Asked whenever a catalog or a rendering arrives; `catalog` is one the page on show was rendered from. */
@@ -109,7 +151,7 @@ export function createTextCarry(callbacks: {
         return;
       }
       const carry = current;
-      const runs = carry.words.map(({ run }) => runInCatalog(catalog, run, carry.wordsOf));
+      const runs = carry.words.map(({ run }) => runInCatalog(carry.catalog, catalog, run, carry.wordsOf));
       const found = runs.filter((run): run is TextRun => run !== undefined);
       if (found.length === runs.length) {
         take();

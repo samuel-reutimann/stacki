@@ -66,7 +66,8 @@ and, for a moment, an empty selection.
 
 **The rule for typed words: they are never dropped silently.** A new catalog or rendering (somebody else saved, a file
 changed on disk) does not close an open plain text editor. The frame finds the same text again by its words and nodes
-and goes on under the new catalog; when that text was changed or removed, it posts `avb:text-refused` with the typed
+and goes on under the new catalog; when that text was changed or removed, or is one of several with the same words and
+one of those came or went, so that it may be the wrong one, it posts `avb:text-refused` with the typed
 words in `unsaved`, and the app offers them for copying (`electron/preload/frameTextCarry.ts`,
 `test/renderer/preview/canvasTextOtherSave.test.js`). Only Escape and the format bar close the editor without a save.
 

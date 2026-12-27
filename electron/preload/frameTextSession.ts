@@ -72,7 +72,13 @@ export function createCanvasTextSession(post: (message: unknown) => void) {
       showCarried(words);
       post({ type: 'avb:text-inactive', session: current.session });
     },
-    lost: refuse,
+    lost: ({ words, end }) => {
+      // Typed words left standing would look saved, and on a twin's nodes they would look saved in the twin.
+      if (end.kind === 'save') {
+        end.takeBack();
+      }
+      refuse(words);
+    },
   });
   // The catalog, once it is of the rendering on show: before that its paths may name other elements. The empty one the
   // host sends between two is of neither.
@@ -85,7 +91,7 @@ export function createCanvasTextSession(post: (message: unknown) => void) {
     }
     if (active && active.binding.catalog !== next) {
       const { binding, editor, selection } = active;
-      const runs = binding.runs.map((run) => runInCatalog(next, run, editor.pageWords));
+      const runs = binding.runs.map((run) => runInCatalog(binding.catalog, next, run, editor.pageWords));
       const found = runs.filter((run): run is TextRun => run !== undefined);
       const opened = runs[binding.runs.indexOf(binding.opened)];
       if (opened && found.length === runs.length) {
@@ -95,6 +101,12 @@ export function createCanvasTextSession(post: (message: unknown) => void) {
         if (!known) {
           announce(active);
         }
+      } else if (binding.runs.some(({ target }, index) => target.literal === true && runs[index] === undefined)) {
+        // The page's own text is listed in the first catalog, so this one is changed, gone, or no longer told from its
+        // twin. The editor does not stay open on it: a later catalog could seem to name it again, and name the twin.
+        editor.hold();
+        moveOn(active);
+        return;
       }
     }
     carry.settle(next);
@@ -118,7 +130,7 @@ export function createCanvasTextSession(post: (message: unknown) => void) {
     editor.finish('leave');
     const words = carriedWords(binding.runs, typed.changes);
     if (words.length > 0) {
-      carry.hold({ words, wordsOf: (node) => node.data, end: { kind: 'type', opened: binding.opened, caret: typed.caret } });
+      carry.hold({ catalog: binding.catalog, words, wordsOf: (node) => node.data, end: { kind: 'type', opened: binding.opened, caret: typed.caret } });
       renew();
     }
   };
@@ -127,7 +139,7 @@ export function createCanvasTextSession(post: (message: unknown) => void) {
     if (carried.end.kind !== 'type' || !current) {
       return false;
     }
-    const opened = runInCatalog(current, carried.end.opened, carried.wordsOf);
+    const opened = runInCatalog(carried.catalog, current, carried.end.opened, carried.wordsOf);
     const all = opened ? textRunsAround(current, opened) : [];
     const changes = runs.map((run, index) => ({
       run: all.findIndex(({ target }) => target.key === run.target.key),
@@ -188,10 +200,15 @@ export function createCanvasTextSession(post: (message: unknown) => void) {
     // A newer catalog, or a rendering whose catalog is still on its way: the words are saved under that one.
     if (result.restored && (catalog !== binding.catalog || !canvasTextSourceMatches(binding.catalog.file, binding.catalog.checksum))) {
       const page = new Map(binding.runs.flatMap(({ match }) => match.nodes).map((node) => [node, node.data]));
-      showCommitted(binding, words, result);
+      const takeBack = showCommitted(binding, words, result);
       const shown = new Map(Array.from(page.keys(), (node) => [node, node.data]));
       // A node still showing the typed words stands for what the page rendered in it.
-      carry.hold({ words, wordsOf: (node) => (node.data === shown.get(node) ? (page.get(node) ?? node.data) : node.data), end: { kind: 'save' } });
+      carry.hold({
+        catalog: binding.catalog,
+        words,
+        wordsOf: (node) => (node.data === shown.get(node) ? (page.get(node) ?? node.data) : node.data),
+        end: { kind: 'save', takeBack },
+      });
       renew();
       return;
     }
@@ -605,13 +622,14 @@ function showsAsTyped(words: readonly CarriedWords[]): boolean {
   return !words.some(({ run, value }) => run.target.breaks !== undefined && canvasTextWithoutLineEnds(value).includes('\n'));
 }
 
-function showCommitted(binding: TextBinding, words: readonly CarriedWords[], result: NativeTextResult): void {
-  if (showsAsTyped(words)) {
-    showTypedWords(
-      binding.runs.flatMap((run) => run.match.nodes),
-      result.keep,
-    );
+function showCommitted(binding: TextBinding, words: readonly CarriedWords[], result: NativeTextResult): () => void {
+  if (!showsAsTyped(words)) {
+    return () => {};
   }
+  return showTypedWords(
+    binding.runs.flatMap((run) => run.match.nodes),
+    result.keep,
+  );
 }
 
 // The rendering the words waited for took them back; they show again until their own.

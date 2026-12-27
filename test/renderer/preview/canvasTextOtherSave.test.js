@@ -438,3 +438,83 @@ test('a page that reloads under the editor hands the typed words over', async ()
     assert.equal(await host.copied(), 'Hello world');
   });
 });
+
+// Two cards that say the same: once one of them is gone, or a third is there, the words alone no longer tell which card
+// was typed in. The patch does not tell either: it may keep the first card's nodes for the second one.
+const cards = (...texts) => ({
+  source: [...texts.map((text) => `<div><p>${text}</p></div>`), '<p id="away">Away</p>'].join('\n'),
+  html: [
+    ...texts.map((text, index) => `<div data-avb-p="${index}"><p data-avb-p="${index}.0">${text}</p></div>`),
+    `<p data-avb-p="${texts.length}" id="away">Away</p>`,
+  ].join(''),
+});
+const TWINS = cards('Learn more', 'Learn more');
+const FIRST_CARD = 'div:nth-of-type(1) p';
+const SECOND_CARD = 'div:nth-of-type(2) p';
+const cardTexts = (frame) => Array.from(frame.document.querySelectorAll('div > p'), (element) => element.textContent);
+
+for (const order of [
+  ['host', 'frame'],
+  ['frame', 'host'],
+]) {
+  const arrives = `${order[0]} first`;
+  for (const [change, next, shown] of [
+    ['removed', cards('Learn more'), ['Learn more']],
+    ['added', cards('Learn more', 'Learn more', 'Learn more'), ['Learn more', 'Learn more', 'Learn more']],
+  ]) {
+    for (const selector of [FIRST_CARD, SECOND_CARD]) {
+      test(`with a twin ${change}, words typed in ${selector} are saved nowhere and offered (${arrives})`, async () => {
+        await typing(TWINS, { selector, typed: ' now' }, async ({ frame, host, saves }) => {
+          for (const side of order) {
+            await saves[side](next);
+          }
+          await until(() => host.toasts.length > 0, 'the person is told, without leaving the text first');
+          await quiet();
+          assert.equal(frame.edited(), undefined, 'no editor stays open on a text that may be the other one');
+          assert.equal(await host.copied(), 'Learn more now');
+          assert.deepEqual(host.applied, []);
+          assert.deepEqual(cardTexts(frame), shown, 'the page shows its own words');
+        });
+      });
+    }
+  }
+
+  test(`words left before a twin is removed are saved nowhere and offered (${arrives})`, async () => {
+    await typing(TWINS, { selector: FIRST_CARD, typed: ' now' }, async ({ frame, host, saves }) => {
+      const next = cards('Learn more');
+      await saves[order[0]](next);
+      frame.leave();
+      await saves[order[1]](next);
+      await until(() => host.toasts.length > 0 || host.applied.length > 0, 'an answer');
+      assert.deepEqual(host.applied, []);
+      assert.equal(await host.copied(), 'Learn more now');
+      assert.deepEqual(cardTexts(frame), ['Learn more']);
+    });
+  });
+
+  test(`a twin that only says something else now leaves no doubt (${arrives})`, async () => {
+    await typing(TWINS, { selector: SECOND_CARD, typed: ' now' }, async ({ frame, host, saves }) => {
+      const next = cards('Read on', 'Learn more');
+      for (const side of order) {
+        await saves[side](next);
+      }
+      assert.notEqual(frame.edited(), undefined, 'the editor is still open');
+      frame.leave();
+      await until(() => host.applied.length > 0 || host.toasts.length > 0, 'an answer');
+      assert.deepEqual(host.toasts, []);
+      assert.deepEqual(host.applied, [cards('Read on', 'Learn more now').source]);
+    });
+  });
+}
+
+test('twins somebody else left alone stay apart', async () => {
+  const next = replaced(TWINS, 'id="away"', 'id="away" class="b"');
+  await typing(TWINS, { selector: SECOND_CARD, typed: ' now' }, async ({ frame, host, saves }) => {
+    await saves.host(next);
+    await saves.frame(next);
+    frame.leave();
+    await until(() => host.applied.length > 0 || host.toasts.length > 0, 'an answer');
+    assert.deepEqual(host.toasts, []);
+    assert.deepEqual(host.applied, [replaced(cards('Learn more', 'Learn more now'), 'id="away"', 'id="away" class="b"').source]);
+  });
+});
