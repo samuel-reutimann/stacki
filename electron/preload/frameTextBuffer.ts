@@ -40,6 +40,22 @@ export function createTextBuffer(root: HTMLElement, space: TextSpace, changed: (
     history = [...history.slice(0, index + 1), { texts: rendered, selection }].slice(-64);
     index = history.length - 1;
   };
+  const replace = (range: TextOffsets, text: string) => {
+    if (!intact()) {
+      return;
+    }
+    const next = replaceText(rendered, seams, range, text);
+    // Deleting across only a seam changes no words: a <br> is not text to delete.
+    if (next.join('').length > CANVAS_TEXT_LIMIT || next.every((value, position) => value === rendered[position])) {
+      return;
+    }
+    history = history.map((entry, position) => (position === index ? { texts: entry.texts, selection: range } : entry));
+    write(next);
+    const selection = { start: range.start + text.length, end: range.start + text.length };
+    remember(selection);
+    selectRunsOffsets(space.runs, selection);
+    changed(primaryText());
+  };
   return {
     intact,
     changes,
@@ -57,22 +73,7 @@ export function createTextBuffer(root: HTMLElement, space: TextSpace, changed: (
     },
     // The original words back; `keep` shows the typed ones again once a save is checked.
     restore: () => closeTextBuffer(original, rendered, { intact, write }),
-    replace: (range: TextOffsets, text: string) => {
-      if (!intact()) {
-        return;
-      }
-      const next = replaceText(rendered, seams, range, text);
-      // Deleting across only a seam changes no words: a <br> is not text to delete.
-      if (next.join('').length > CANVAS_TEXT_LIMIT || next.every((value, position) => value === rendered[position])) {
-        return;
-      }
-      history = history.map((entry, position) => (position === index ? { texts: entry.texts, selection: range } : entry));
-      write(next);
-      const selection = { start: range.start + text.length, end: range.start + text.length };
-      remember(selection);
-      selectRunsOffsets(space.runs, selection);
-      changed(primaryText());
-    },
+    replace,
     composition: () => {
       const texts = nodes.map((node) => node.data);
       if (!structure.intact() || texts.join('').length > CANVAS_TEXT_LIMIT) {
@@ -81,6 +82,18 @@ export function createTextBuffer(root: HTMLElement, space: TextSpace, changed: (
       rendered = texts;
       changed(primaryText());
       return true;
+    },
+    // Whole words put into runs that hold the page's own: an editor opened again on what was typed. One undo step each.
+    retype: (words: readonly TextRunChange[], caret: TextOffsets) => {
+      for (const { run, value } of words) {
+        const range = runRanges(space, rendered)[run];
+        assert(range !== undefined, 'Retyped words belong to one of the editor runs');
+        replace(range, value);
+      }
+      const start = runRanges(space, rendered)[space.primary]?.start ?? 0;
+      const end = start + primaryText().length;
+      const selection = { start: Math.min(start + caret.start, end), end: Math.min(start + caret.end, end) };
+      selectRunsOffsets(space.runs, selection);
     },
     remember,
     rollbackNative: () => {

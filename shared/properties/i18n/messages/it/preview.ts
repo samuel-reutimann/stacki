@@ -161,6 +161,7 @@ export const messages = {
   'preview.spacing.collapsedPrevious': 'Il margine collassa con l’elemento precedente',
   'preview.text.cannotFormat': 'Questo testo non si può formattare qui. Usa il campo Contenuto nelle Impostazioni.',
   'preview.text.pageChanged': 'La pagina è cambiata durante la modifica. Il testo non è stato salvato; selezionalo di nuovo.',
+  'preview.text.copyTyped': 'Copia il mio testo',
   'preview.text.selectionReaches': 'Questa selezione include testo che non si può modificare insieme.',
   'preview.text.source.blocked.ambiguous': '{path} è scritto più di una volta in {file}.',
   'preview.text.source.blocked.call':

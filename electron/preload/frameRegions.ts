@@ -289,11 +289,14 @@ const readManifest = async (seq: number): Promise<ManifestReading | undefined> =
 };
 
 // Called each time a rendering's token becomes known (frameTargets.ts re-hit-tests
-// a resting pointer then). One listener: the frame has one pointer.
-let renderListener: (() => void) | undefined;
-export function setRenderListener(listener: () => void): void {
-  renderListener = listener;
+// a resting pointer then, frameText.ts moves an open text editor onto the new
+// rendering). Each registers once, when the frame starts.
+let renderListeners: readonly (() => void)[] = [];
+export function onRenderKnown(listener: () => void): void {
+  renderListeners = [...renderListeners, listener];
+  assert(renderListeners.length <= RENDER_LISTENERS_MAX, 'onRenderKnown: each listener registers once per frame');
 }
+const RENDER_LISTENERS_MAX = 8;
 
 // Said once per rendering that cannot be vouched for, so the app can heal the
 // canvas instead of refusing every click on it — and again when the app asks
@@ -352,7 +355,7 @@ const finishRender = async (seq: number): Promise<void> => {
   renderToken = bytes.map((byte) => byte.toString(16).padStart(2, '0')).join('');
   renderStamps = stamps;
   reportRender();
-  renderListener?.();
+  renderListeners.forEach((listener) => listener());
 };
 
 // The first announcement can precede the editor's message listener on a fast

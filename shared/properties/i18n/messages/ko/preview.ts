@@ -158,6 +158,7 @@ export const messages = {
   'preview.spacing.collapsedPrevious': '마진이 이전 요소와 상쇄됩니다',
   'preview.text.cannotFormat': '이 텍스트는 여기서 서식을 지정할 수 없습니다. 설정의 콘텐츠 필드를 사용하세요.',
   'preview.text.pageChanged': '편집 중 페이지가 변경되었습니다. 텍스트가 저장되지 않았으니 다시 선택하세요.',
+  'preview.text.copyTyped': '내 텍스트 복사',
   'preview.text.selectionReaches': '이 선택 영역에는 함께 변경할 수 없는 텍스트가 포함되어 있습니다.',
   'preview.text.source.blocked.ambiguous': '{path}이(가) {file}에 두 번 이상 작성되어 있습니다.',
   'preview.text.source.blocked.call': '이 텍스트는 {file}의 {name}()이(가) 반환하며, 편집기가 하나의 문자열로 추적할 수 없습니다: 해당 파일에서 편집하세요.',

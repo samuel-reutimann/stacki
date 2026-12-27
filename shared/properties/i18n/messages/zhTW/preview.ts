@@ -157,6 +157,7 @@ export const messages = {
   'preview.spacing.collapsedPrevious': '邊界與上一個元素的邊界重疊合併',
   'preview.text.cannotFormat': '此文字無法在這裡設定格式。請使用「設定」中的「內容」欄位。',
   'preview.text.pageChanged': '編輯期間頁面已變更。文字未儲存；請重新選取。',
+  'preview.text.copyTyped': '複製我的文字',
   'preview.text.selectionReaches': '此選取範圍涵蓋了無法一併變更的文字。',
   'preview.text.source.blocked.ambiguous': '{path} 在 {file} 中出現不只一次。',
   'preview.text.source.blocked.call': '此文字由 {file} 中的 {name}() 傳回，編輯器無法將其追溯到單一字串：請在該處編輯。',

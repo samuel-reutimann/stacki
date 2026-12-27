@@ -157,6 +157,7 @@ export const messages = {
   'preview.spacing.collapsedPrevious': 'ينهار الهامش مع العنصر السابق',
   'preview.text.cannotFormat': 'لا يمكن تنسيق هذا النص هنا. استخدم حقل Content في الإعدادات.',
   'preview.text.pageChanged': 'تغيّرت الصفحة أثناء التحرير. لم يُحفظ النص؛ حدّده مرة أخرى.',
+  'preview.text.copyTyped': 'نسخ نصي',
   'preview.text.selectionReaches': 'يصل هذا التحديد إلى نص لا يمكن تغييره معه.',
   'preview.text.source.blocked.ambiguous': 'كُتب {path} أكثر من مرة في {file}.',
   'preview.text.source.blocked.call': 'يُعاد هذا النص من {name}() في {file}، ولا يستطيع المحرر تتبعه إلى نص واحد: عدّله هناك.',

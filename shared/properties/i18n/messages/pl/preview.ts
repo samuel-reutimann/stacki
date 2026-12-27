@@ -160,6 +160,7 @@ export const messages = {
   'preview.spacing.collapsedPrevious': 'Margines łączy się z poprzednim elementem',
   'preview.text.cannotFormat': 'Tego tekstu nie można tu formatować. Użyj pola Treść w Ustawieniach.',
   'preview.text.pageChanged': 'Strona zmieniła się podczas edycji. Tekst nie został zapisany; zaznacz go ponownie.',
+  'preview.text.copyTyped': 'Kopiuj mój tekst',
   'preview.text.selectionReaches': 'Zaznaczenie obejmuje tekst, którego nie można zmienić razem z nim.',
   'preview.text.source.blocked.ambiguous': '{path} jest zapisane więcej niż raz w {file}.',
   'preview.text.source.blocked.call': 'Ten tekst jest zwracany przez {name}() w {file}, a edytor nie potrafi sprowadzić tego do jednego ciągu: edytuj go tam.',

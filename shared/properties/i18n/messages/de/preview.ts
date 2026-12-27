@@ -163,6 +163,7 @@ export const messages = {
   'preview.spacing.collapsedPrevious': 'Der Außenabstand fällt mit dem des vorherigen Elements zusammen',
   'preview.text.cannotFormat': 'Dieser Text kann hier nicht formatiert werden. Verwende das Feld „Inhalt“ in den Einstellungen.',
   'preview.text.pageChanged': 'Die Seite hat sich während der Bearbeitung geändert. Der Text wurde nicht gespeichert; wähle ihn erneut aus.',
+  'preview.text.copyTyped': 'Meinen Text kopieren',
   'preview.text.selectionReaches': 'Diese Auswahl reicht in Text, der nicht mitgeändert werden kann.',
   'preview.text.source.blocked.ambiguous': '{path} ist in {file} mehrfach geschrieben.',
   'preview.text.source.blocked.call':

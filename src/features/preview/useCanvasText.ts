@@ -136,13 +136,11 @@ function startCanvasText(current: RefObject<Options>, richSaver: ReturnType<type
   let revision = 0;
   const overlay = createCanvasTextOverlay({
     target: (key) => plans.find((plan) => plan.target.key === key)?.target,
-    post: (message) => current.current?.post(message),
   });
   const send = () => catalog && current.current?.post(catalog);
   const refresh = () => {
     revision = (revision + 1) % 1_000_000;
     const version = revision;
-    overlay.closeContent();
     void publishCanvasTextSession(initial, session, version, (ready) => {
       if (!disposed && version === revision) {
         plans = ready.plans;
@@ -244,6 +242,10 @@ function createCanvasTextReceiver(options: CanvasTextReceiverOptions) {
     }
     const plan = options.plans().find((entry) => entry.target.key === message.key);
     if (!plan) {
+      if (message.type === 'avb:text-save') {
+        // The text was listed when it was opened and is not any more (its entry is being read again).
+        reportUnsaved((options.current.current?.translate ?? ENGLISH_TRANSLATE)('preview.text.pageChanged'), savedWords(message), options);
+      }
       return;
     }
     if (message.type === 'avb:text-draft') {
@@ -295,6 +297,16 @@ function publishLiveContent(edit: CanvasRichEdit, message: { readonly html: stri
   }
 }
 
+// Typed words that are not saved: said, and offered for copying, since the page shows its own words again.
+function reportUnsaved(message: string, words: string, options: CanvasTextReceiverOptions): void {
+  const translate = options.current.current?.translate ?? ENGLISH_TRANSLATE;
+  reportErrorToast(message, [{ label: translate('preview.text.copyTyped'), run: () => navigator.clipboard.writeText(words) }]);
+}
+
+function savedWords(message: CanvasTextRunValue & { readonly also?: readonly CanvasTextRunValue[] }): string {
+  return [message, ...(message.also ?? [])].map(({ value }) => value).join('\n');
+}
+
 function wordsOf(html: string): string {
   const template = document.createElement('template');
   template.innerHTML = html;
@@ -318,7 +330,7 @@ function saveRichText(save: CanvasRichSave, options: CanvasTextReceiverOptions) 
       const report = (options.current.current?.document ?? options.initial).report;
       if (why === 'conflict') {
         // The page's newer content is what the canvas shows now, so the typed words are offered here.
-        reportErrorToast(message, [{ label: translate('structure.menu.copy'), run: () => navigator.clipboard.writeText(wordsOf(saved.html)) }]);
+        reportUnsaved(message, wordsOf(saved.html), options);
       } else {
         report(message);
       }
@@ -439,7 +451,12 @@ function canvasTextSessionMessage(event: MessageEvent<unknown>, options: CanvasT
   }
   if (message.type === 'avb:text-refused') {
     const translate = options.current.current?.translate ?? ENGLISH_TRANSLATE;
-    options.initial.report(blockedRefusal(message, options.plans(), options.initial.file, translate) ?? refusalText(message, translate));
+    const said = blockedRefusal(message, options.plans(), options.initial.file, translate) ?? refusalText(message, translate);
+    if (message.unsaved === undefined) {
+      options.initial.report(said);
+    } else {
+      reportUnsaved(said, message.unsaved, options);
+    }
     return undefined;
   }
   if (message.type === 'avb:rich-images') {
@@ -457,7 +474,7 @@ function canvasTextSessionMessage(event: MessageEvent<unknown>, options: CanvasT
     if (message.type === 'avb:text-save') {
       // Typed words that cannot be saved are said to be unsaved.
       const translate = host.translate ?? ENGLISH_TRANSLATE;
-      options.initial.report(translate('preview.text.sourceChanged'));
+      reportUnsaved(translate('preview.text.sourceChanged'), savedWords(message), options);
     }
     return undefined;
   }
