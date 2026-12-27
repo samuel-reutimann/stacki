@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { chromium, type Browser, type Page } from 'playwright';
+import { waitFor } from '../../test/helpers/waitFor';
 import { startStyleFixture } from './stylePanelFixture';
 
 const page = `<html><head><title>Other save</title></head><body>
@@ -33,11 +34,17 @@ async function keepsTyping(first: Page, second: Page) {
   const editor = await openText(first);
   await first.keyboard.press('End');
   await first.keyboard.type(' and more');
+  const before = await textSession(first);
   await saveText(second, 'h1', 'Changed heading');
   await sourceIncludes('Changed heading');
   await preview(first).locator('h1').filter({ hasText: 'Changed heading' }).waitFor();
-  // Rendering and the new catalog both follow the save: typing must outlast them.
-  await first.waitForTimeout(1500);
+  // Rendering and the new catalog both follow the save: typing must outlast them. The open editor names its session
+  // again once it has moved onto the new catalog.
+  await waitFor({
+    what: 'the open editor to move onto the catalog of the other save',
+    read: () => textSession(first),
+    until: (session) => session !== undefined && session !== before,
+  });
   assert.equal(await editor.innerText(), 'Original words and more');
   await first.keyboard.type(' still');
   assert.equal(await editor.innerText(), 'Original words and more still', 'The caret stays after the typed words');
@@ -47,7 +54,7 @@ async function keepsTyping(first: Page, second: Page) {
 }
 
 async function reportsConflict(first: Page, second: Page) {
-  await first.waitForTimeout(1500);
+  await savedState(first);
   await openText(first);
   await first.keyboard.press('End');
   await first.keyboard.type(' mine');
@@ -73,19 +80,41 @@ async function openStudio(host: Browser) {
   const studio = await context.newPage();
   studio.setDefaultTimeout(15_000);
   await studio.addInitScript(() => Reflect.set(window, '__name', (value: unknown) => value));
+  await studio.addInitScript(() => {
+    window.addEventListener('message', (event: MessageEvent<unknown>) => {
+      const data = event.data;
+      if (typeof data === 'object' && data !== null && Reflect.get(data, 'type') === 'avb:text-active') {
+        Reflect.set(window, 'textSession', Reflect.get(data, 'session'));
+      }
+    });
+  });
   studio.on('pageerror', (error) => console.error('Studio browser error:', error.message));
   await studio.goto(fixture.url);
   await preview(studio).locator('h1').waitFor();
-  await studio.waitForTimeout(1000);
+  await savedState(studio);
   return studio;
+}
+
+// The session the open canvas text editor last announced itself under.
+async function textSession(studio: Page): Promise<string | undefined> {
+  const session: unknown = await studio.evaluate((): unknown => Reflect.get(window, 'textSession'));
+  return typeof session === 'string' ? session : undefined;
+}
+
+async function savedState(studio: Page) {
+  await studio.locator('.save-state[data-saved]').waitFor();
 }
 
 async function openText(studio: Page, selector = '#typed') {
   const editor = preview(studio).locator('[data-avb-text-editor]');
   for (let attempt = 0; attempt < 5; attempt++) {
     await preview(studio).locator(selector).dblclick();
-    await studio.waitForTimeout(700);
-    if ((await editor.count()) === 1) {
+    // A press before the canvas knows its texts opens nothing: it is pressed again.
+    const opened = await editor.waitFor({ timeout: 3_000 }).then(
+      () => true,
+      () => false,
+    );
+    if (opened) {
       return editor;
     }
   }
@@ -100,11 +129,5 @@ async function saveText(studio: Page, selector: string, words: string) {
 }
 
 async function sourceIncludes(words: string) {
-  for (let attempt = 0; attempt < 100; attempt++) {
-    if ((await readFile(file, 'utf8')).includes(words)) {
-      return;
-    }
-    await new Promise<void>((resolve) => setTimeout(resolve, 50));
-  }
-  throw new Error(`Saved source did not include ${words}`);
+  await waitFor({ what: `the saved source to include ${words}`, read: () => readFile(file, 'utf8'), until: (source) => source.includes(words) });
 }
