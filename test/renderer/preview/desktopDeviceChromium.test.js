@@ -64,13 +64,13 @@ const HOST =
 const PROBE = (directory) => `
 const { app, BrowserWindow } = require('electron');
 const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
+const { waitFor, waitForSteady } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
 const DIRECTORY = ${JSON.stringify(directory)};
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html' };
 app.on('window-all-closed', () => {});
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const READ = \`(() => {
   const page = document.querySelector('.frame-clip iframe').contentWindow;
   return {
@@ -109,8 +109,9 @@ app.whenReady().then(async () => {
   try {
     for (const mode of ['before', 'after']) {
       await win.loadURL('http://127.0.0.1:' + server.address().port + '/?mode=' + mode);
-      for (let spin = 0; spin < 200 && !(await host('window.harness !== undefined && document.querySelector(".frame-clip iframe") !== null && document.querySelector(".frame-clip iframe").contentDocument.readyState === "complete"')); spin += 1) { await sleep(20); }
-      await sleep(400);
+      await waitFor({ what: mode + ': the harness and its page are loaded', read: () => host('window.harness !== undefined && document.querySelector(".frame-clip iframe") !== null && document.querySelector(".frame-clip iframe").contentDocument.readyState === "complete"'), until: (loaded) => loaded });
+      // The pane is measured after the first paint, so the frame's size can still change once: wait until it has stopped.
+      await waitForSteady({ what: mode + ': the frame is laid out', read: () => host(READ), until: (read) => read.innerWidth > 0 });
       if (mode === 'after') {
         // Desktop as the canvas opens on it, then chosen.
         output.modes.unchosen = await host(READ);
@@ -129,9 +130,9 @@ app.whenReady().then(async () => {
     for (const device of ${JSON.stringify(SWITCHES)}) {
       const start = await host('window.frames_recorded.length');
       await host('window.harness.setDevice(' + JSON.stringify(device) + ')');
-      const seen = 'window.frames_recorded.slice(' + start + ').some((frame) => frame.device === ' + JSON.stringify(device) + ')';
-      for (let spin = 0; spin < 250 && !(await host(seen)); spin += 1) { await sleep(20); }
-      await sleep(60);
+      // Several frames, not one: a width that is corrected a frame late has to be on record too.
+      const seen = 'window.frames_recorded.slice(' + start + ').filter((frame) => frame.device === ' + JSON.stringify(device) + ').length';
+      await waitFor({ what: 'the recorder drew ' + device, read: () => host(seen), until: (count) => count >= 4 });
     }
     output.frames = await host('window.frames_recorded');
   } catch (error) { output.error = String((error && error.stack) || error); }

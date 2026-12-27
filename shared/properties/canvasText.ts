@@ -245,6 +245,8 @@ export type CanvasTextEvent =
       readonly reason?: CanvasTextRefusal | undefined;
       /** For `source-blocked`: the blocked text the double click was on. */
       readonly key?: string | undefined;
+      /** Words that were typed and are not saved: the editor offers them for copying. */
+      readonly unsaved?: string | undefined;
     };
 
 /** The longest text there can be: text on the canvas has no limit of its own. */
@@ -459,6 +461,7 @@ export function parseCanvasTextEvent(input: unknown): CanvasTextEvent | undefine
         message: pathText(data['message']),
         reason: canvasTextRefusal(data['reason']),
         ...(data['key'] === undefined ? {} : { key: pathText(data['key']) }),
+        ...(data['unsaved'] === undefined ? {} : { unsaved: text(data['unsaved']) }),
       };
     default:
       return undefined;

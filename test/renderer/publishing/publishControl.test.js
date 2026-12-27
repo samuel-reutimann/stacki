@@ -613,12 +613,27 @@ test('A role that may only send for review gets one Send for review button and n
   await show({ github: 'pending', hosting: 'unconfigured' }, '/project', 'review');
   assert.equal(main().textContent, 'Send for review');
   assert.equal(arrow() ?? undefined, undefined, 'Targets and publish settings are the publisher’s');
-  // The button asks for the project's default target; the server sends a reviewer's publish to review whatever it is.
+  // A review only ever goes to GitHub, whatever the project's default target is.
   await act(async () => main().click());
-  assert.deepEqual(published, ['all']);
+  assert.deepEqual(published, ['github']);
   await show({ github: 'pending', hosting: 'unconfigured' }, '/project', 'publish');
   assert.equal(main().textContent, 'Publish');
   assert.notEqual(arrow() ?? undefined, undefined);
+});
+
+test('Send for review never opens the publish settings, also in a project without saved ones', async (context) => {
+  const { show, published, writes } = fixture(context);
+  // Two linked hosts and no saved choice: for a publisher this is what opens the settings.
+  window.avb.projectMetadata = async () => ({ ok: true, value: {} });
+  const hosting = (project) => ({ hosting: { provider: 'cloudflare-workers', accountId: 'account', project }, name: project, detail: '' });
+  window.avb.discoverPublishing = async () => ({ kind: 'ready', accounts: [], projects: [hosting('site'), hosting('staging')] });
+  await show({ github: 'pending', hosting: 'unknown' }, '/project', 'review');
+  await act(async () => main().click());
+  assert.deepEqual(published, ['github']);
+  assert.deepEqual(writes, [], 'A reviewer chooses no host for the project');
+  assert.equal(document.querySelector('[role="dialog"]') === null, true);
+  await show({ github: 'current', hosting: 'pending' }, '/project', 'review');
+  assert.equal(main().disabled, true, 'A host that is behind is nothing a reviewer can send');
 });
 
 test('the button is square on its end only where the menu half follows it', async (context) => {

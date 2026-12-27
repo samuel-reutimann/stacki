@@ -157,6 +157,7 @@ export const messages = {
   'preview.spacing.collapsedPrevious': 'השוליים מתמזגים עם האלמנט הקודם',
   'preview.text.cannotFormat': 'אי אפשר לעצב את הטקסט הזה כאן. יש להשתמש בשדה התוכן בהגדרות.',
   'preview.text.pageChanged': 'הדף השתנה בזמן העריכה. הטקסט לא נשמר; יש לבחור אותו שוב.',
+  'preview.text.copyTyped': 'העתקת הטקסט שלי',
   'preview.text.selectionReaches': 'הבחירה הזו מגיעה לטקסט שאי אפשר לשנות יחד איתה.',
   'preview.text.source.blocked.ambiguous': '{path} כתוב יותר מפעם אחת ב-{file}.',
   'preview.text.source.blocked.call': 'הטקסט הזה מוחזר על ידי {name}() ב-{file}, ואת זה העורך לא יכול לעקוב עד למחרוזת אחת: יש לערוך אותו שם.',

@@ -160,6 +160,7 @@ export const messages = {
   'preview.spacing.collapsedPrevious': 'Поле схлопывается с предыдущим элементом',
   'preview.text.cannotFormat': 'Этот текст нельзя форматировать здесь. Используйте поле «Содержимое» в настройках.',
   'preview.text.pageChanged': 'Страница изменилась во время правки. Текст не сохранён; выберите его снова.',
+  'preview.text.copyTyped': 'Скопировать мой текст',
   'preview.text.selectionReaches': 'Выделение захватывает текст, который нельзя изменить вместе с ним.',
   'preview.text.source.blocked.ambiguous': '{path} записан в {file} более одного раза.',
   'preview.text.source.blocked.call': 'Этот текст возвращает {name}() в {file}; редактор не может свести его к одной строке. Измените его там.',

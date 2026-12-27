@@ -1,30 +1,17 @@
 import type { CanvasTextTarget } from '../../../shared/properties/canvasText';
 import type { CanvasTextOverlayEvent } from '../../../shared/properties/canvasTextOverlay';
 
-export function createCanvasTextOverlay(options: {
-  readonly target: (key: string) => CanvasTextTarget | undefined;
-  readonly post: (message: unknown) => void;
-}) {
-  let active: { readonly session: string; readonly label: string } | undefined;
+export function createCanvasTextOverlay(options: { readonly target: (key: string) => CanvasTextTarget | undefined }) {
   let indicator: HTMLDivElement | undefined;
   const clear = () => {
     indicator?.remove();
     indicator = undefined;
-    active = undefined;
-  };
-  const close = () => {
-    if (active) {
-      options.post({ type: 'avb:text-close', session: active.session, action: 'cancel' });
-    }
-    clear();
   };
   return {
-    close,
-    closeContent: () => {
-      if (active?.label.startsWith('Shared CMS')) {
-        close();
-      }
-    },
+    // Only the marker goes. The frame's editor stays open: a rebuilt catalog is somebody's save, and closing the editor
+    // for it threw away what the person was typing. The frame moves its editor to the next catalog, or says the words
+    // are not saved (frameTextSession.ts).
+    close: clear,
     receive: (message: CanvasTextOverlayEvent) => {
       clear();
       if (message.type === 'avb:text-inactive') {
@@ -34,7 +21,6 @@ export function createCanvasTextOverlay(options: {
       if (!target) {
         return;
       }
-      active = { session: message.session, label: target.label };
       const containerElement = document.createElement('div');
       containerElement.id = 'stacki-canvas-text-editor';
       containerElement.hidden = true;

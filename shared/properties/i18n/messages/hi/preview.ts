@@ -158,6 +158,7 @@ export const messages = {
   'preview.spacing.collapsedPrevious': 'मार्जिन पिछले एलिमेंट के साथ सिकुड़ता है',
   'preview.text.cannotFormat': 'इस टेक्स्ट को यहाँ फ़ॉर्मैट नहीं किया जा सकता। सेटिंग में Content फ़ील्ड का उपयोग करें।',
   'preview.text.pageChanged': 'संपादन के दौरान पेज बदल गया। टेक्स्ट सहेजा नहीं गया; उसे फिर से चुनें।',
+  'preview.text.copyTyped': 'मेरा टेक्स्ट कॉपी करें',
   'preview.text.selectionReaches': 'यह चयन ऐसे टेक्स्ट तक पहुँचता है जिसे इसके साथ बदला नहीं जा सकता।',
   'preview.text.source.blocked.ambiguous': '{path} {file} में एक से ज़्यादा बार लिखा है।',
   'preview.text.source.blocked.call': 'यह टेक्स्ट {file} में {name}() से लौटता है, जिसे संपादक एक स्ट्रिंग तक नहीं पहुँच सकता: इसे वहीं संपादित करें।',

@@ -158,6 +158,7 @@ export const messages = {
   'preview.spacing.collapsedPrevious': 'A margem se funde com a do elemento anterior',
   'preview.text.cannotFormat': 'Este texto não pode ser formatado aqui. Use o campo Conteúdo nas Configurações.',
   'preview.text.pageChanged': 'A página mudou durante a edição. O texto não foi salvo; selecione-o novamente.',
+  'preview.text.copyTyped': 'Copiar meu texto',
   'preview.text.selectionReaches': 'Esta seleção alcança um texto que não pode ser alterado junto com ela.',
   'preview.text.source.blocked.ambiguous': '{path} está escrito mais de uma vez em {file}.',
   'preview.text.source.blocked.call': 'Este texto é retornado por {name}() em {file}, e o editor não consegue segui-lo até uma única string: edite-o lá.',
